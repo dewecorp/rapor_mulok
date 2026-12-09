@@ -1125,7 +1125,12 @@ $page_title = 'Data Guru';
     
     if (uploadAreaGuru && fileInputGuru) {
         // Click to upload
-        uploadAreaGuru.addEventListener('click', () => {
+        uploadAreaGuru.addEventListener('click', (e) => {
+            // Hindari rekursi: click dari input file juga bubble ke upload area
+            if (e.target && e.target.id === 'fileInputGuru') {
+                return;
+            }
+            e.preventDefault();
             fileInputGuru.click();
         });
         

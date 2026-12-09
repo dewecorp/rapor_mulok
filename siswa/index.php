@@ -871,7 +871,12 @@ $page_title = 'Data Siswa';
     const fileTableBodySiswa = document.getElementById('fileTableBodySiswa');
     
     // Click to upload
-    uploadAreaSiswa.addEventListener('click', () => {
+    uploadAreaSiswa.addEventListener('click', (e) => {
+        // Hindari rekursi: click dari input file juga bubble ke upload area
+        if (e.target && e.target.id === 'fileInputSiswa') {
+            return;
+        }
+        e.preventDefault();
         fileInputSiswa.click();
     });
     

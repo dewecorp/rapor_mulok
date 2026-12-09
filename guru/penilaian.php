@@ -899,7 +899,7 @@ if ($materi_id > 0) {
 
 // Set page title dinamis (variabel lokal)
 if (isset($materi_data) && $materi_data && isset($materi_data['nama_mulok'])) {
-    $page_title = 'Penilaian - ' . htmlspecialchars($materi_data['nama_mulok']);
+    $page_title = 'Penilaian - ' . $materi_data['nama_mulok'];
 } else {
     $page_title = 'Penilaian';
 }
@@ -945,19 +945,19 @@ if (isset($materi_data) && $materi_data && isset($materi_data['nama_mulok'])) {
             <?php endif; ?>
         </h5>
         <?php if ($materi_id > 0 && $materi_data): ?>
-            <div>
+            <div class="rmd-card-actions d-flex flex-wrap align-items-center gap-2">
                 <button type="button" class="btn btn-warning btn-sm" id="btnTambahNilai" data-bs-toggle="modal" data-bs-target="#modalTambahNilai" <?php echo $status_kirim == 'terkirim' ? 'disabled' : ''; ?>>
                     <i class="fas fa-plus"></i> Tambah Nilai
                 </button>
-                <button type="button" class="btn btn-warning btn-sm ms-2" id="btnImporNilai" data-bs-toggle="modal" data-bs-target="#modalImportNilai" <?php echo $status_kirim == 'terkirim' ? 'disabled' : ''; ?>>
+                <button type="button" class="btn btn-warning btn-sm" id="btnImporNilai" data-bs-toggle="modal" data-bs-target="#modalImportNilai" <?php echo $status_kirim == 'terkirim' ? 'disabled' : ''; ?>>
                     <i class="fas fa-file-import"></i> Impor Nilai
                 </button>
                 <?php if ($status_kirim == 'terkirim'): ?>
-                    <button type="button" class="btn btn-danger btn-sm ms-2" id="btnBatalKirim" onclick="batalKirimNilai()">
+                    <button type="button" class="btn btn-danger btn-sm" id="btnBatalKirim" onclick="batalKirimNilai()">
                         <i class="fas fa-times-circle"></i> Batal Kirim
                     </button>
                 <?php else: ?>
-                    <button type="button" class="btn btn-info btn-sm ms-2" id="btnKirimNilai" onclick="kirimNilai()">
+                    <button type="button" class="btn btn-info btn-sm" id="btnKirimNilai" onclick="kirimNilai()">
                         <i class="fas fa-paper-plane"></i> Kirim Nilai
                     </button>
                 <?php endif; ?>
@@ -1200,8 +1200,8 @@ if (isset($materi_data) && $materi_data && isset($materi_data['nama_mulok'])) {
 </div>
 
 <script>
-    // Simpan file yang dipilih
-    window.uploadFileNilai = null;
+    // Simpan file yang dipilih (nama variabel tidak boleh sama dengan nama fungsi uploadFileNilai)
+    window.fileNilaiTerpilih = null;
     
     const materiIdNilai = <?php echo $materi_id; ?>;
     const kelasIdNilai = <?php echo $kelas_id_for_materi ?? 0; ?>;
@@ -1213,8 +1213,15 @@ if (isset($materi_data) && $materi_data && isset($materi_data['nama_mulok'])) {
     
     $(document).ready(function() {
         // Handle click pada upload area
-        $('#uploadAreaNilai').on('click', function() {
-            $('#fileInputNilai').click();
+        $('#uploadAreaNilai').on('click', function(e) {
+            // Jangan buka file picker lagi saat event click berasal dari input file
+            // (input berada di dalam upload area, sehingga event-nya ikut bubble ke sini
+            // dan dapat menyebabkan rekursi tak terbatas)
+            if (e.target && e.target.id === 'fileInputNilai') {
+                return;
+            }
+            e.preventDefault();
+            document.getElementById('fileInputNilai').click();
         });
         
         // Handle drag and drop
@@ -1251,7 +1258,7 @@ if (isset($materi_data) && $materi_data && isset($materi_data['nama_mulok'])) {
     });
     
     function handleFileSelectNilai(file) {
-        window.uploadFileNilai = file;
+        window.fileNilaiTerpilih = file;
         
         // Hapus row "Belum ada file"
         $('#noDataRowNilai').remove();
@@ -1285,7 +1292,7 @@ if (isset($materi_data) && $materi_data && isset($materi_data['nama_mulok'])) {
     }
     
     function uploadFileNilai(index) {
-        const file = window.uploadFileNilai;
+        const file = window.fileNilaiTerpilih;
         if (!file) {
             Swal.fire({
                 icon: 'error',
@@ -1334,7 +1341,7 @@ if (isset($materi_data) && $materi_data && isset($materi_data['nama_mulok'])) {
                         progressBar.css('width', '100%').text('100%').removeClass('bg-info').addClass('bg-success');
                         statusBadge.html('<span class="badge bg-success">Selesai</span>');
                         successCell.text(data.success_count || 0);
-                        errorCell.text(data.error_count || 0);
+                        errorCell.text(data.failed_count || data.error_count || 0);
                         
                         Swal.fire({
                             icon: 'success',

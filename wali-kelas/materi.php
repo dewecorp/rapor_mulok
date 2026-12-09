@@ -636,7 +636,7 @@ if ($materi_id > 0 && $kelas_id > 0) {
 
 // Set page title dinamis (variabel lokal)
 if ($materi_id > 0 && isset($materi_data) && $materi_data) {
-    $page_title = htmlspecialchars($materi_data['nama_mulok'] ?? 'Materi Mulok');
+    $page_title = $materi_data['nama_mulok'] ?? 'Materi Mulok';
 } else {
     $page_title = 'Materi Mulok';
 }
@@ -667,7 +667,7 @@ if ($materi_id > 0 && isset($materi_data) && $materi_data) {
             </h5>
     </div>
     <div class="card-body">
-            <div class="mb-3 d-flex gap-2">
+            <div class="mb-3 d-flex flex-wrap gap-2">
                 <button type="button" class="btn btn-warning" id="btnTambahNilai" onclick="tambahNilai()" <?php echo $status_kirim == 'terkirim' ? 'disabled' : ''; ?>>
                     <i class="fas fa-plus"></i> Tambah Nilai
                 </button>
@@ -1194,7 +1194,12 @@ if ($materi_id > 0 && isset($materi_data) && $materi_data) {
     const fileTableBodyNilai = document.getElementById('fileTableBodyNilai');
     
     if (uploadAreaNilai && fileInputNilai) {
-        uploadAreaNilai.addEventListener('click', () => {
+        uploadAreaNilai.addEventListener('click', (e) => {
+            // Hindari rekursi: click dari input file juga bubble ke upload area
+            if (e.target && e.target.id === 'fileInputNilai') {
+                return;
+            }
+            e.preventDefault();
             fileInputNilai.click();
         });
         

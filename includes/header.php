@@ -60,13 +60,48 @@ try {
     // Ignore
 }
 
+/**
+ * Cek apakah nilai materi sudah dikirim untuk kelas pada semester/tahun ajaran aktif.
+ */
+function rmd_nilai_sudah_dikirim($conn, $materi_id, $kelas_id, $semester, $tahun_ajaran): bool
+{
+    $materi_id = (int) $materi_id;
+    $kelas_id = (int) $kelas_id;
+    $semester = (string) $semester;
+    $tahun_ajaran = str_replace('-', '/', trim((string) $tahun_ajaran));
+
+    if ($materi_id <= 0 || $kelas_id <= 0 || $semester === '' || $tahun_ajaran === '') {
+        return false;
+    }
+
+    try {
+        $stmt_kirim = $conn->prepare("SELECT id FROM nilai_kirim_status
+                                      WHERE materi_mulok_id = ?
+                                        AND kelas_id = ?
+                                        AND semester = ?
+                                        AND REPLACE(tahun_ajaran, '-', '/') = ?
+                                        AND status = 'terkirim'
+                                      LIMIT 1");
+        $stmt_kirim->bind_param("iiss", $materi_id, $kelas_id, $semester, $tahun_ajaran);
+        $stmt_kirim->execute();
+        $result_kirim = $stmt_kirim->get_result();
+        $sudah_dikirim = $result_kirim && $result_kirim->num_rows > 0;
+        $stmt_kirim->close();
+
+        return $sudah_dikirim;
+    } catch (Exception $e) {
+        return false;
+    }
+}
+
 if ($user && $user['role'] == 'wali_kelas') {
     try {
         $semester_aktif = $profil['semester_aktif'] ?? '1';
+        $tahun_ajaran_aktif = $profil['tahun_ajaran_aktif'] ?? '';
         // Ambil materi yang diampu oleh wali kelas di semester aktif
         // Filter berdasarkan kelas yang diampu oleh wali kelas tersebut
         $kolom_kategori = $has_kategori_mulok ? 'm.kategori_mulok' : 'm.kode_mulok';
-        $stmt_materi = $conn->prepare("SELECT DISTINCT m.id, m.nama_mulok, k.nama_kelas, $kolom_kategori as kategori
+        $stmt_materi = $conn->prepare("SELECT DISTINCT m.id, m.nama_mulok, k.nama_kelas, k.id as kelas_id, $kolom_kategori as kategori
                       FROM mengampu_materi mm
                       INNER JOIN materi_mulok m ON mm.materi_mulok_id = m.id
                       INNER JOIN kelas k ON mm.kelas_id = k.id
@@ -77,6 +112,7 @@ if ($user && $user['role'] == 'wali_kelas') {
         $result_materi = $stmt_materi->get_result();
         if ($result_materi) {
             while ($row_materi = $result_materi->fetch_assoc()) {
+                $row_materi['nilai_dikirim'] = rmd_nilai_sudah_dikirim($conn, $row_materi['id'], $row_materi['kelas_id'] ?? 0, $semester_aktif, $tahun_ajaran_aktif);
                 $materi_wali_kelas[] = $row_materi;
                 
                 // Kelompokkan berdasarkan kategori
@@ -95,6 +131,7 @@ if ($user && $user['role'] == 'wali_kelas') {
 } elseif ($user && $user['role'] == 'guru') {
     try {
         $semester_aktif = $profil['semester_aktif'] ?? '1';
+        $tahun_ajaran_aktif = $profil['tahun_ajaran_aktif'] ?? '';
         // Ambil materi yang diampu oleh guru di semester aktif
         $kolom_kategori = $has_kategori_mulok ? 'm.kategori_mulok' : 'm.kode_mulok';
         $stmt_materi = $conn->prepare("SELECT DISTINCT m.id, m.nama_mulok, k.nama_kelas, k.id as kelas_id, $kolom_kategori as kategori
@@ -108,6 +145,7 @@ if ($user && $user['role'] == 'wali_kelas') {
         $result_materi = $stmt_materi->get_result();
         if ($result_materi) {
             while ($row_materi = $result_materi->fetch_assoc()) {
+                $row_materi['nilai_dikirim'] = rmd_nilai_sudah_dikirim($conn, $row_materi['id'], $row_materi['kelas_id'] ?? 0, $semester_aktif, $tahun_ajaran_aktif);
                 $materi_guru[] = $row_materi;
                 
                 // Kelompokkan berdasarkan kategori
@@ -547,8 +585,29 @@ $full_title = $page_title_value . ' - ' . APP_NAME;
             box-shadow: 2px 0 10px rgba(0,0,0,0.05);
             overflow-x: hidden;
             overflow-y: auto;
+            scroll-behavior: smooth;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: thin;
+            scrollbar-color: #a1c997 transparent;
             transition: width 0.3s ease;
             position: relative;
+        }
+
+        .sidebar::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .sidebar::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .sidebar::-webkit-scrollbar-thumb {
+            background-color: rgba(45, 80, 22, 0.25);
+            border-radius: 10px;
+        }
+
+        .sidebar::-webkit-scrollbar-thumb:hover {
+            background-color: rgba(45, 80, 22, 0.45);
         }
         
         .sidebar .nav {
@@ -645,6 +704,8 @@ $full_title = $page_title_value . ' - ' . APP_NAME;
         
         .sidebar .nav-link {
             min-width: 0;
+            width: calc(100% - 16px);
+            max-width: calc(100% - 16px);
             color: #2d5016;
             padding: 10px 15px;
             border-left: 4px solid transparent;
@@ -711,6 +772,18 @@ $full_title = $page_title_value . ' - ' . APP_NAME;
         /* Style untuk menu materi tanpa icon */
         .sidebar .nav-link.materi-link {
             padding-left: 20px !important;
+            padding-right: 10px !important;
+        }
+
+        /* Status kirim nilai di menu materi */
+        .sidebar .nav-link .rmd-status-nilai {
+            flex: 0 0 auto;
+            width: 16px;
+            margin-left: auto;
+            margin-right: 0;
+            font-size: 13px;
+            line-height: 1;
+            text-align: center;
         }
 
         /* Style untuk submenu */
@@ -1237,6 +1310,14 @@ $full_title = $page_title_value . ' - ' . APP_NAME;
                 font-size: 11px;
                 padding: 6px 8px;
             }
+
+            /* Tombol aksi penilaian: susun penuh ke bawah di layar sempit */
+            .card-header .rmd-card-actions .btn {
+                flex: 1 1 100%;
+                width: 100%;
+                min-width: 100%;
+                margin-left: 0 !important;
+            }
             
             .card-body {
                 padding: 12px;
@@ -1757,15 +1838,25 @@ $full_title = $page_title_value . ' - ' . APP_NAME;
                                     <i class="fas fa-folder text-warning"></i> <span><?php echo htmlspecialchars($kategori); ?></span>
                                 </a>
                                 <?php foreach ($materi_list as $materi): ?>
-                                    <a class="nav-link materi-link<?php echo ($rmd_wali_materi_id === (int) $materi['id']) ? ' active' : ''; ?>" href="<?php echo $basePath; ?>wali-kelas/materi.php?id=<?php echo $materi['id']; ?>">
+                                    <?php
+                                    $rmd_is_active = ($rmd_wali_materi_id === (int) $materi['id']);
+                                    $rmd_dikirim = !empty($materi['nilai_dikirim']);
+                                    ?>
+                                    <a class="nav-link materi-link<?php echo $rmd_is_active ? ' active' : ''; ?>" href="<?php echo $basePath; ?>wali-kelas/materi.php?id=<?php echo $materi['id']; ?>">
                                         <span><?php echo htmlspecialchars($materi['nama_mulok']); ?></span>
+                                        <i class="fas fa-check-circle rmd-status-nilai <?php echo $rmd_dikirim ? ($rmd_is_active ? 'text-white' : 'text-success') : 'text-danger'; ?>" title="<?php echo $rmd_dikirim ? 'Nilai sudah dikirim' : 'Nilai belum dikirim'; ?>" aria-label="<?php echo $rmd_dikirim ? 'Nilai sudah dikirim' : 'Nilai belum dikirim'; ?>"></i>
                                     </a>
                                 <?php endforeach; ?>
                             <?php endforeach; ?>
                         <?php elseif (!empty($materi_wali_kelas)): ?>
                             <?php foreach ($materi_wali_kelas as $materi): ?>
-                                <a class="nav-link materi-link<?php echo ($rmd_wali_materi_id === (int) $materi['id']) ? ' active' : ''; ?>" href="<?php echo $basePath; ?>wali-kelas/materi.php?id=<?php echo $materi['id']; ?>">
+                                <?php
+                                $rmd_is_active = ($rmd_wali_materi_id === (int) $materi['id']);
+                                $rmd_dikirim = !empty($materi['nilai_dikirim']);
+                                ?>
+                                <a class="nav-link materi-link<?php echo $rmd_is_active ? ' active' : ''; ?>" href="<?php echo $basePath; ?>wali-kelas/materi.php?id=<?php echo $materi['id']; ?>">
                                     <span><?php echo htmlspecialchars($materi['nama_mulok']); ?></span>
+                                    <i class="fas fa-check-circle rmd-status-nilai <?php echo $rmd_dikirim ? ($rmd_is_active ? 'text-white' : 'text-success') : 'text-danger'; ?>" title="<?php echo $rmd_dikirim ? 'Nilai sudah dikirim' : 'Nilai belum dikirim'; ?>" aria-label="<?php echo $rmd_dikirim ? 'Nilai sudah dikirim' : 'Nilai belum dikirim'; ?>"></i>
                                 </a>
                             <?php endforeach; ?>
                         <?php else: ?>
@@ -1798,15 +1889,25 @@ $full_title = $page_title_value . ' - ' . APP_NAME;
                                     <i class="fas fa-folder text-warning"></i> <span><?php echo htmlspecialchars($kategori); ?></span>
                                 </a>
                                 <?php foreach ($materi_list as $materi): ?>
-                                    <a class="nav-link materi-link<?php echo ($rmd_guru_materi_id === (int) $materi['id']) ? ' active' : ''; ?>" href="<?php echo $basePath; ?>guru/penilaian.php?materi_id=<?php echo $materi['id']; ?>">
+                                    <?php
+                                    $rmd_is_active = ($rmd_guru_materi_id === (int) $materi['id']);
+                                    $rmd_dikirim = !empty($materi['nilai_dikirim']);
+                                    ?>
+                                    <a class="nav-link materi-link<?php echo $rmd_is_active ? ' active' : ''; ?>" href="<?php echo $basePath; ?>guru/penilaian.php?materi_id=<?php echo $materi['id']; ?>">
                                         <span><?php echo htmlspecialchars($materi['nama_mulok']); ?></span>
+                                        <i class="fas fa-check-circle rmd-status-nilai <?php echo $rmd_dikirim ? ($rmd_is_active ? 'text-white' : 'text-success') : 'text-danger'; ?>" title="<?php echo $rmd_dikirim ? 'Nilai sudah dikirim' : 'Nilai belum dikirim'; ?>" aria-label="<?php echo $rmd_dikirim ? 'Nilai sudah dikirim' : 'Nilai belum dikirim'; ?>"></i>
                                     </a>
                                 <?php endforeach; ?>
                             <?php endforeach; ?>
                         <?php elseif (!empty($materi_guru)): ?>
                             <?php foreach ($materi_guru as $materi): ?>
-                                <a class="nav-link materi-link<?php echo ($rmd_guru_materi_id === (int) $materi['id']) ? ' active' : ''; ?>" href="<?php echo $basePath; ?>guru/penilaian.php?materi_id=<?php echo $materi['id']; ?>">
+                                <?php
+                                $rmd_is_active = ($rmd_guru_materi_id === (int) $materi['id']);
+                                $rmd_dikirim = !empty($materi['nilai_dikirim']);
+                                ?>
+                                <a class="nav-link materi-link<?php echo $rmd_is_active ? ' active' : ''; ?>" href="<?php echo $basePath; ?>guru/penilaian.php?materi_id=<?php echo $materi['id']; ?>">
                                     <span><?php echo htmlspecialchars($materi['nama_mulok']); ?></span>
+                                    <i class="fas fa-check-circle rmd-status-nilai <?php echo $rmd_dikirim ? ($rmd_is_active ? 'text-white' : 'text-success') : 'text-danger'; ?>" title="<?php echo $rmd_dikirim ? 'Nilai sudah dikirim' : 'Nilai belum dikirim'; ?>" aria-label="<?php echo $rmd_dikirim ? 'Nilai sudah dikirim' : 'Nilai belum dikirim'; ?>"></i>
                                 </a>
                             <?php endforeach; ?>
                         <?php else: ?>

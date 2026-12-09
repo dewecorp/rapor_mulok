@@ -271,6 +271,11 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_FILES['file_excel'])) {
                     continue;
                 }
                 
+                // Skip baris catatan pada template (ada di kolom A setelah data siswa)
+                if (stripos($nisn, 'catatan') === 0) {
+                    continue;
+                }
+                
                 // Validasi
                 if (empty($nisn)) {
                     $errors[] = "Baris $row: NISN tidak boleh kosong";
