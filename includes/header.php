@@ -1140,6 +1140,15 @@ $full_title = $page_title_value . ' - ' . APP_NAME;
             .main-content {
                 margin-left: 0 !important;
             }
+
+            /* Cegah konten melebar melewati viewport (scroll horizontal di mobile) */
+            .content-wrapper {
+                flex: 0 0 100%;
+                width: 100%;
+                max-width: 100%;
+                min-width: 0;
+                margin-left: 0 !important;
+            }
             
             .card-header h5 {
                 font-size: 1rem;
@@ -1277,6 +1286,17 @@ $full_title = $page_title_value . ' - ' . APP_NAME;
             
             .container,
             .container-fluid {
+                padding-left: 8px;
+                padding-right: 8px;
+            }
+
+            /* Samakan gutter row dengan padding container agar tidak ada scroll horizontal */
+            .row {
+                margin-left: -8px;
+                margin-right: -8px;
+            }
+
+            .row > * {
                 padding-left: 8px;
                 padding-right: 8px;
             }
