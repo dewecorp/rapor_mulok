@@ -363,17 +363,290 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             box-shadow: 0 5px 15px rgba(45, 80, 22, 0.3);
         }
         
-        .input-group-text {
-            background-color: #f8f9fa;
-            border-right: none;
+        /* Username & Password: satu wrapper, ikon di dalam field */
+        .rmd-pass {
+            position: relative;
+            display: block;
+            width: 100%;
+            background: #ffffff;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            overflow: hidden;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
         }
-        
-        .form-control.input-with-icon {
-            border-left: none;
+
+        .rmd-pass:focus-within {
+            border-color: var(--hijau-kemenag);
+            box-shadow: 0 0 0 0.2rem rgba(45, 80, 22, 0.18);
+        }
+
+        .rmd-pass .rmd-pass-input,
+        .rmd-pass .rmd-pass-input:focus {
+            width: 100%;
+            background: transparent;
+            border: 0;
+            border-radius: 0;
+            box-shadow: none;
+            padding: 8px 46px 8px 40px;
+            font-size: 13px;
+        }
+
+        .rmd-pass .rmd-pass-icon {
+            position: absolute;
+            top: 50%;
+            left: 13px;
+            transform: translateY(-50%);
+            color: #98a2b3;
+            font-size: 13px;
+            pointer-events: none;
+        }
+
+        .rmd-pass .rmd-pass-toggle {
+            position: absolute;
+            top: 50%;
+            right: 5px;
+            transform: translateY(-50%);
+            width: 34px;
+            height: 34px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+            margin: 0;
+            border: 0;
+            border-radius: 8px;
+            background: transparent;
+            color: #98a2b3;
+            font-size: 14px;
+            line-height: 1;
+            cursor: pointer;
+            transition: background 0.15s ease, color 0.15s ease;
+        }
+
+        .rmd-pass .rmd-pass-toggle:hover,
+        .rmd-pass .rmd-pass-toggle:focus-visible {
+            background: #eef6e6;
+            color: var(--hijau-kemenag);
+            outline: none;
+        }
+
+        .rmd-pass .rmd-pass-input::-ms-reveal,
+        .rmd-pass .rmd-pass-input::-ms-clear {
+            display: none;
+        }
+
+        /* ============================================================
+           LOGIN MOBILE: tanpa box, pattern islami, form langsung
+           ============================================================ */
+        .login-pattern {
+            display: none;
+        }
+
+        @media (max-width: 767.98px) {
+            body {
+                padding: 0;
+                align-items: stretch;
+                background: #1f3a0f;
+                position: relative;
+                overflow-x: hidden;
+            }
+
+            /* Pattern islami geometris */
+            .login-pattern {
+                display: block;
+                position: fixed;
+                inset: 0;
+                pointer-events: none;
+                z-index: 0;
+                background:
+                    radial-gradient(circle at 12% 4%, rgba(74, 124, 42, 0.55) 0%, transparent 45%),
+                    radial-gradient(circle at 88% 96%, rgba(45, 80, 22, 0.75) 0%, transparent 50%),
+                    linear-gradient(135deg, #16290b 0%, #2d5016 55%, #24430f 100%);
+            }
+
+            .login-pattern::before {
+                content: '';
+                position: absolute;
+                inset: 0;
+                opacity: 0.22;
+                background-image:
+                    repeating-linear-gradient(45deg, #ffffff17 0 1px, transparent 1px 28px),
+                    repeating-linear-gradient(-45deg, #ffffff17 0 1px, transparent 1px 28px);
+            }
+
+            .login-pattern::after {
+                content: '';
+                position: absolute;
+                inset: 0;
+                opacity: 0.14;
+                background-image: radial-gradient(circle, #ffffff 0 1.6px, transparent 1.6px);
+                background-size: 40px 40px;
+                background-position: 0 0;
+            }
+
+            body > .container {
+                position: relative;
+                z-index: 1;
+                display: block;
+                max-width: none;
+                padding: 0 !important;
+            }
+
+            .login-container {
+                background: transparent;
+                box-shadow: none;
+                border-radius: 0;
+                overflow: visible;
+                max-width: none;
+                min-height: 100vh;
+                min-height: 100dvh;
+                display: flex;
+                flex-direction: column;
+            }
+
+            .login-container > .row {
+                display: flex;
+                flex-direction: column;
+                flex: 1;
+            }
+
+            .login-image {
+                display: none !important;
+            }
+
+            .login-form {
+                padding: calc(28px + env(safe-area-inset-top, 0px)) 22px calc(28px + env(safe-area-inset-bottom, 0px));
+                justify-content: flex-start;
+                flex: 1;
+                color: #fff;
+            }
+
+            .login-logo {
+                margin-bottom: 22px;
+            }
+
+            .login-logo .logo-sekolah {
+                height: 78px;
+                margin-bottom: 14px;
+                filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.35));
+            }
+
+            .login-logo h2 {
+                color: #ffffff;
+                font-size: 1.75rem;
+                letter-spacing: 0.04em;
+            }
+
+            .login-logo p {
+                color: rgba(255, 255, 255, 0.82);
+                font-size: 13px;
+                margin-top: 4px;
+            }
+
+            .login-logo .school-info {
+                margin-top: 14px;
+                padding-top: 12px;
+                border-top: 1px solid rgba(255, 255, 255, 0.18);
+            }
+
+            .login-logo .school-name {
+                color: #ffffff;
+                font-size: 14.5px;
+                font-weight: 600;
+            }
+
+            .login-logo .academic-info {
+                color: rgba(255, 255, 255, 0.72);
+                font-size: 12px;
+            }
+
+            .login-form form {
+                margin-top: 6px;
+            }
+
+            .login-form .form-label {
+                color: rgba(255, 255, 255, 0.92);
+                font-size: 13px;
+                font-weight: 600;
+                margin-bottom: 6px;
+            }
+
+            .login-form .rmd-pass {
+                background: rgba(255, 255, 255, 0.12);
+                border: 1px solid rgba(255, 255, 255, 0.26);
+                border-radius: 12px;
+                overflow: hidden;
+                backdrop-filter: blur(6px);
+            }
+
+            .login-form .rmd-pass .rmd-pass-icon {
+                color: rgba(255, 255, 255, 0.8);
+                left: 14px;
+            }
+
+            .login-form .rmd-pass .rmd-pass-toggle {
+                right: 4px;
+                color: rgba(255, 255, 255, 0.8);
+            }
+
+            .login-form .rmd-pass .rmd-pass-toggle:hover,
+            .login-form .rmd-pass .rmd-pass-toggle:focus-visible {
+                background: rgba(255, 255, 255, 0.16);
+                color: #ffffff;
+            }
+
+            .login-form .form-control,
+            .login-form .rmd-pass-input {
+                background: transparent;
+                border: 0;
+                color: #ffffff;
+                padding: 12px 14px 12px 10px;
+                font-size: 15px !important;
+            }
+
+            .login-form .rmd-pass .rmd-pass-input {
+                padding-right: 46px;
+            }
+
+            .login-form .rmd-pass .rmd-pass-input--icon {
+                padding-left: 42px;
+            }
+
+            .login-form .form-control::placeholder {
+                color: rgba(255, 255, 255, 0.55);
+            }
+
+            .login-form .form-control:focus {
+                background: transparent;
+                border: 0;
+                box-shadow: none;
+                color: #ffffff;
+            }
+
+            .login-form .rmd-pass:focus-within {
+                border-color: #ffffff;
+                box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.18);
+            }
+
+            .btn-login {
+                border-radius: 12px;
+                padding: 13px;
+                font-size: 14.5px !important;
+                background: #ffffff;
+                color: var(--hijau-kemenag);
+                box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+            }
+
+            .btn-login:hover {
+                transform: none;
+                background: #f2f6ed;
+                color: var(--hijau-kemenag);
+            }
         }
     </style>
 </head>
 <body>
+    <div class="login-pattern" aria-hidden="true"></div>
     <div class="container">
         <div class="login-container">
             <div class="row g-0">
@@ -399,23 +672,26 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                     
                     <form method="POST" action="">
                         <div class="mb-3">
-                            <label for="username" class="form-label">Username</label>
-                            <div class="input-group">
-                                <span class="input-group-text"><i class="fas fa-user"></i></span>
-                                <input type="text" class="form-control input-with-icon" id="username" name="username" required autofocus>
+                            <label for="username" class="form-label">Username / NUPTK</label>
+                            <div class="rmd-pass">
+                                <span class="rmd-pass-icon"><i class="fas fa-user"></i></span>
+                                <input type="text" class="form-control rmd-pass-input rmd-pass-input--icon" id="username" name="username" placeholder="Masukkan username atau NUPTK" required>
                             </div>
                         </div>
                         
                         <div class="mb-4">
                             <label for="password" class="form-label">Password</label>
-                            <div class="input-group">
-                                <span class="input-group-text"><i class="fas fa-lock"></i></span>
-                                <input type="password" class="form-control input-with-icon" id="password" name="password" required>
+                            <div class="rmd-pass">
+                                <span class="rmd-pass-icon"><i class="fas fa-lock"></i></span>
+                                <input type="password" class="form-control rmd-pass-input rmd-pass-input--icon" id="password" name="password" placeholder="Masukkan password" required>
+                                <button class="rmd-pass-toggle" type="button" onclick="rmdTogglePass(this)" aria-label="Tampilkan password">
+                                    <i class="fas fa-eye"></i>
+                                </button>
                             </div>
                         </div>
                         
                         <button type="submit" class="btn btn-login">
-                            <i class="fas fa-sign-in-alt"></i> Masuk
+                            <i class="fas fa-right-to-bracket"></i> Masuk
                         </button>
                     </form>
                 </div>
@@ -431,6 +707,20 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     
     <script>
+        function rmdTogglePass(btn) {
+            var wrap = btn.closest('.rmd-pass');
+            var input = wrap ? wrap.querySelector('input') : null;
+            if (!input) return;
+            var icon = btn.querySelector('i');
+            var show = input.type === 'password';
+            input.type = show ? 'text' : 'password';
+            if (icon) {
+                icon.classList.toggle('fa-eye', !show);
+                icon.classList.toggle('fa-eye-slash', show);
+            }
+            btn.setAttribute('aria-label', show ? 'Sembunyikan password' : 'Tampilkan password');
+        }
+
         <?php if ($login_success): ?>
         Swal.fire({
             icon: 'success',

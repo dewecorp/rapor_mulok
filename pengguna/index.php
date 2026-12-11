@@ -416,7 +416,12 @@ $page_title = 'Pengguna';
                         </div>
                         <div class="col-md-6 mb-3">
                             <label class="form-label">Password <span class="text-danger" id="passwordRequired">*</span></label>
-                            <input type="password" class="form-control" name="password" id="password">
+                            <div class="rmd-pass">
+                                <input type="password" class="form-control rmd-pass-input" name="password" id="password">
+                                <button class="rmd-pass-toggle" type="button" onclick="rmdTogglePass('password', this)" aria-label="Tampilkan password">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                            </div>
                             <small class="text-muted" id="passwordHint">Kosongkan jika tidak ingin mengubah password</small>
                         </div>
                         <div class="col-md-6 mb-3">

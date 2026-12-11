@@ -149,15 +149,20 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['action']) && $_POST['a
                     $kategori_materi = '';
                     // Cek apakah kolom kategori_mulok ada
                     $has_kategori_mulok = false;
+                    $has_kode_mulok_local = false;
                     try {
                         $check_cols = $conn->query("SHOW COLUMNS FROM materi_mulok LIKE 'kategori_mulok'");
                         if ($check_cols && $check_cols->num_rows > 0) {
                             $has_kategori_mulok = true;
                         }
+                        $check_kode = $conn->query("SHOW COLUMNS FROM materi_mulok LIKE 'kode_mulok'");
+                        if ($check_kode && $check_kode->num_rows > 0) {
+                            $has_kode_mulok_local = true;
+                        }
                     } catch (Exception $e) {
                         $has_kategori_mulok = false;
                     }
-                    $kolom_kategori = $has_kategori_mulok ? 'kategori_mulok' : 'kode_mulok';
+                    $kolom_kategori = $has_kategori_mulok ? 'kategori_mulok' : ($has_kode_mulok_local ? 'kode_mulok' : 'id');
                     $stmt_materi_nama = $conn->prepare("SELECT BINARY nama_mulok as nama_mulok, $kolom_kategori as kategori FROM materi_mulok WHERE id = ?");
                     $stmt_materi_nama->bind_param("i", $materi_id_post);
                     $stmt_materi_nama->execute();
@@ -471,16 +476,17 @@ try {
     $kelas_id = 0;
 }
 
-// Cek apakah kolom kategori_mulok ada
+// Cek kolom opsional pada materi_mulok (kategori_mulok / kode_mulok / jumlah_jam)
 $has_kategori_mulok = false;
+$has_kode_mulok = false;
+$has_jumlah_jam = false;
 try {
     $columns = $conn->query("SHOW COLUMNS FROM materi_mulok");
     if ($columns) {
         while ($col = $columns->fetch_assoc()) {
-            if ($col['Field'] == 'kategori_mulok') {
-                $has_kategori_mulok = true;
-                break;
-            }
+            if ($col['Field'] == 'kategori_mulok') $has_kategori_mulok = true;
+            if ($col['Field'] == 'kode_mulok') $has_kode_mulok = true;
+            if ($col['Field'] == 'jumlah_jam') $has_jumlah_jam = true;
         }
     }
 } catch (Exception $e) {
@@ -492,7 +498,7 @@ if ($materi_id > 0 && $kelas_id > 0) {
     // Ambil data materi
     $materi_data = null;
     try {
-        $kolom_kategori = $has_kategori_mulok ? 'kategori_mulok' : 'kode_mulok';
+        $kolom_kategori = $has_kategori_mulok ? 'kategori_mulok' : ($has_kode_mulok ? 'kode_mulok' : 'id');
         $stmt_materi = $conn->prepare("SELECT m.id, m.nama_mulok, m.$kolom_kategori as kategori
                       FROM materi_mulok m
                       INNER JOIN mengampu_materi mm ON m.id = mm.materi_mulok_id
@@ -586,8 +592,9 @@ if ($materi_id > 0 && $kelas_id > 0) {
     $materi_list = [];
     if ($kelas_id > 0) {
         try {
-            $kolom_kategori = $has_kategori_mulok ? 'm.kategori_mulok' : 'm.kode_mulok';
-            $stmt = $conn->prepare("SELECT DISTINCT m.id, m.nama_mulok, m.kode_mulok, m.jumlah_jam, $kolom_kategori as kategori_mulok
+            $kolom_kategori = $has_kategori_mulok ? 'm.kategori_mulok' : ($has_kode_mulok ? 'm.kode_mulok' : 'm.id');
+            $select_extra = $has_jumlah_jam ? ', m.jumlah_jam' : '';
+            $stmt = $conn->prepare("SELECT DISTINCT m.id, m.nama_mulok$select_extra, $kolom_kategori as kategori_mulok
               FROM mengampu_materi mm
               INNER JOIN materi_mulok m ON mm.materi_mulok_id = m.id
                       WHERE mm.guru_id = ? AND mm.kelas_id = ? AND m.semester = ?
@@ -620,9 +627,10 @@ if ($materi_id > 0 && $kelas_id > 0) {
                     
                     $materi_list[] = [
                         'id' => $row['id'],
-                        'kode_mulok' => $row['kode_mulok'],
+                        'kode_mulok' => $row['kode_mulok'] ?? '',
+                        'kategori_mulok' => $row['kategori_mulok'] ?? ($row['kode_mulok'] ?? ''),
                         'nama_mulok' => $row['nama_mulok'],
-                        'jumlah_jam' => $row['jumlah_jam'],
+                        'jumlah_jam' => $row['jumlah_jam'] ?? 0,
                         'status_nilai' => $status_nilai
                     ];
                 }
@@ -767,40 +775,28 @@ if ($materi_id > 0 && isset($materi_data) && $materi_data) {
                                 <th width="50">No</th>
                                 <th><?php echo $has_kategori_mulok ? 'Kategori Mulok' : 'Kode Mulok'; ?></th>
                                 <th>Materi Mulok</th>
-                                <th>Jumlah Jam</th>
+                                <?php if ($has_jumlah_jam): ?><th>Jumlah Jam</th><?php endif; ?>
                                 <th>Status Nilai</th>
                             </tr>
                         </thead>
                         <tbody>
                             <?php 
                             $no = 1;
-                            $current_kategori = '';
                             foreach ($materi_list as $materi): 
-                                $kategori = $materi['kategori_mulok'] ?? '';
-                                // Tampilkan kategori sebagai header jika berbeda
-                                $show_kategori = false;
-                                if (!empty($kategori) && $kategori != $current_kategori) {
-                                    $show_kategori = true;
-                                    $current_kategori = $kategori;
-                                }
-                                
-                                if ($show_kategori && !empty($kategori)):
                             ?>
-                                <tr class="table-secondary">
-                                    <td colspan="5" class="fw-bold"><?php echo htmlspecialchars($kategori); ?></td>
-                                </tr>
-                            <?php endif; ?>
                                 <tr>
                                     <td><?php echo $no++; ?></td>
-                                    <td><?php echo htmlspecialchars($materi['kategori_mulok'] ?? $materi['kode_mulok']); ?></td>
+                                    <td><?php echo htmlspecialchars($materi['kategori_mulok'] ?? ($materi['kode_mulok'] ?? '')); ?></td>
                                     <td>
                                         <a href="materi.php?id=<?php echo $materi['id']; ?>">
                                             <?php echo htmlspecialchars($materi['nama_mulok']); ?>
                                         </a>
                                     </td>
-                                    <td><?php echo htmlspecialchars($materi['jumlah_jam']); ?> Jam</td>
+                                    <?php if ($has_jumlah_jam): ?>
+                                    <td><?php echo htmlspecialchars($materi['jumlah_jam'] ?? 0); ?> Jam</td>
+                                    <?php endif; ?>
                                     <td>
-                                        <?php if ($materi['status_nilai'] == 'terkirim'): ?>
+                                        <?php if (($materi['status_nilai'] ?? 'belum') == 'terkirim'): ?>
                                             <span class="badge bg-success">Terkirim</span>
                                         <?php else: ?>
                                             <span class="badge bg-danger">Belum</span>

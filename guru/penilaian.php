@@ -1117,6 +1117,8 @@ if (isset($materi_data) && $materi_data && isset($materi_data['nama_mulok'])) {
                                                        min="0" 
                                                        max="100" 
                                                        step="0.01"
+                                                       placeholder="Nilai"
+                                                       aria-label="Nilai <?php echo htmlspecialchars($siswa['nama'] ?? ''); ?>"
                                                        value="<?php echo htmlspecialchars($nilai_value); ?>">
                                             </td>
                                         </tr>

@@ -729,9 +729,9 @@ $page_title = 'Data Guru';
                         </div>
                         <div class="col-md-6 mb-3">
                             <label class="form-label">Password <span class="text-danger" id="passwordRequired">*</span></label>
-                            <div class="input-group">
-                                <input type="password" class="form-control" name="password" id="password" placeholder="Masukkan password baru" autocomplete="new-password">
-                                <button class="btn btn-outline-secondary" type="button" id="togglePassword" onclick="togglePasswordVisibility()">
+                            <div class="rmd-pass">
+                                <input type="password" class="form-control rmd-pass-input" name="password" id="password" placeholder="Masukkan password baru" autocomplete="new-password">
+                                <button class="rmd-pass-toggle" type="button" id="togglePassword" onclick="togglePasswordVisibility()" aria-label="Tampilkan password">
                                     <i class="fas fa-eye" id="togglePasswordIcon"></i>
                                 </button>
                             </div>

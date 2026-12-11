@@ -24,6 +24,7 @@ try {
 $has_kelas_id = false;
 $has_semester = false;
 $has_kategori_mulok = false;
+$has_kode_mulok = false;
 try {
     $columns = $conn->query("SHOW COLUMNS FROM materi_mulok");
     if ($columns) {
@@ -31,6 +32,7 @@ try {
             if ($col['Field'] == 'kelas_id') $has_kelas_id = true;
             if ($col['Field'] == 'semester') $has_semester = true;
             if ($col['Field'] == 'kategori_mulok') $has_kategori_mulok = true;
+            if ($col['Field'] == 'kode_mulok') $has_kode_mulok = true;
         }
     }
 } catch (Exception $e) {
@@ -45,9 +47,10 @@ $materi_terkirim = 0;
 
 try {
     // Ambil semua materi yang diampu oleh guru ini di semester aktif
-    $kolom_kategori = $has_kategori_mulok ? 'm.kategori_mulok' : 'm.kode_mulok';
+    $kolom_kategori = $has_kategori_mulok ? 'm.kategori_mulok' : ($has_kode_mulok ? 'm.kode_mulok' : 'm.id');
+    $select_kode = $has_kode_mulok ? ', m.kode_mulok' : '';
     if ($has_semester) {
-        $query_materi = "SELECT DISTINCT m.id as materi_id, m.nama_mulok, m.kode_mulok, $kolom_kategori as kategori_mulok, k.id as kelas_id, k.nama_kelas
+        $query_materi = "SELECT DISTINCT m.id as materi_id, m.nama_mulok$select_kode, $kolom_kategori as kategori_mulok, k.id as kelas_id, k.nama_kelas
                          FROM mengampu_materi mm
                          INNER JOIN materi_mulok m ON mm.materi_mulok_id = m.id
                          INNER JOIN kelas k ON mm.kelas_id = k.id
@@ -56,7 +59,7 @@ try {
         $stmt_materi = $conn->prepare($query_materi);
         $stmt_materi->bind_param("is", $user_id, $semester);
     } else {
-        $query_materi = "SELECT DISTINCT m.id as materi_id, m.nama_mulok, m.kode_mulok, $kolom_kategori as kategori_mulok, k.id as kelas_id, k.nama_kelas
+        $query_materi = "SELECT DISTINCT m.id as materi_id, m.nama_mulok$select_kode, $kolom_kategori as kategori_mulok, k.id as kelas_id, k.nama_kelas
                          FROM mengampu_materi mm
                          INNER JOIN materi_mulok m ON mm.materi_mulok_id = m.id
                          INNER JOIN kelas k ON mm.kelas_id = k.id
@@ -156,38 +159,8 @@ $page_title = 'Materi yang Diampu';
                     <tbody>
                         <?php 
                         $no = 1;
-                        $current_kelas = '';
-                        $current_kategori = '';
                         foreach ($materi_list as $materi): 
-                            // Tampilkan kelas sebagai header jika berbeda
-                            $show_kelas = false;
-                            if (!empty($materi['nama_kelas']) && $materi['nama_kelas'] != $current_kelas) {
-                                $show_kelas = true;
-                                $current_kelas = $materi['nama_kelas'];
-                                $current_kategori = ''; // Reset kategori ketika kelas berubah
-                            }
-                            
-                            // Tampilkan kategori sebagai header jika berbeda
-                            $kategori = $materi['kategori_mulok'] ?? '';
-                            $show_kategori = false;
-                            if (!empty($kategori) && $kategori != $current_kategori) {
-                                $show_kategori = true;
-                                $current_kategori = $kategori;
-                            }
-                            
-                            if ($show_kelas && !empty($materi['nama_kelas'])):
                         ?>
-                            <tr class="table-info">
-                                <td colspan="5" class="fw-bold">Kelas: <?php echo htmlspecialchars($materi['nama_kelas']); ?></td>
-                            </tr>
-                        <?php endif; 
-                        
-                        if ($show_kategori && !empty($kategori)):
-                        ?>
-                            <tr class="table-secondary">
-                                <td colspan="5" class="fw-bold"><?php echo htmlspecialchars($kategori); ?></td>
-                            </tr>
-                        <?php endif; ?>
                             <tr>
                                 <td><?php echo $no++; ?></td>
                                 <td><?php echo htmlspecialchars($materi['kategori_mulok'] ?? ''); ?></td>

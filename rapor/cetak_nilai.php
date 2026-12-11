@@ -185,13 +185,16 @@ if ($kelas_id > 0) {
 
 // Cek apakah kolom kategori_mulok ada
 $has_kategori_mulok = false;
+$has_kode_mulok = false;
 try {
     $columns = $conn->query("SHOW COLUMNS FROM materi_mulok");
     if ($columns) {
         while ($col = $columns->fetch_assoc()) {
             if ($col['Field'] == 'kategori_mulok') {
                 $has_kategori_mulok = true;
-                break;
+            }
+            if ($col['Field'] == 'kode_mulok') {
+                $has_kode_mulok = true;
             }
         }
     }
@@ -205,7 +208,7 @@ if ($kelas_id > 0) {
     $materi_query = "SELECT m.* FROM materi_mulok m WHERE m.kelas_id = ? AND m.semester = ? ORDER BY ";
     if ($has_kategori_mulok) {
         $materi_query .= "m.kategori_mulok, ";
-    } else {
+    } elseif ($has_kode_mulok) {
         $materi_query .= "m.kode_mulok, ";
     }
     $materi_query .= "m.nama_mulok";

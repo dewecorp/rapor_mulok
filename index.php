@@ -372,63 +372,85 @@ $page_title = 'Dashboard';
 ?>
 <?php include 'includes/header.php'; ?>
 
+<?php
+/* Sapaan atas dashboard: langsung nama pengguna, tanpa sebutan role */
+$rmd_salam_nama = trim((string) ($_SESSION['nama'] ?? ''));
+$rmd_salam_text = 'Assalamu&rsquo;alaikum';
+if ($rmd_salam_nama !== '') {
+    $rmd_salam_text .= ', ' . htmlspecialchars($rmd_salam_nama);
+}
+?>
+<div class="rmd-greet">
+    <div class="rmd-greet-pattern" aria-hidden="true"></div>
+    <div class="rmd-greet-body">
+        <div class="rmd-greet-name"><?php echo $rmd_salam_text; ?></div>
+        <div class="rmd-greet-meta">
+            <span id="rmdGreetDate" class="rmd-greet-date">
+                <i class="far fa-calendar-alt"></i>
+                <span data-date>-</span>
+            </span>
+            <span class="rmd-greet-time">
+                <i class="far fa-clock"></i>
+                <span id="rmdGreetClock">--:--:--</span>
+            </span>
+        </div>
+    </div>
+</div>
+
+<script>
+(function () {
+    var hari = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+    var bulan = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+    var elTgl = document.querySelector('#rmdGreetDate [data-date]');
+    var elJam = document.getElementById('rmdGreetClock');
+
+    function pad(n) { return n < 10 ? '0' + n : '' + n; }
+
+    function tick() {
+        var now = new Date();
+        var tglTeks = hari[now.getDay()] + ', ' + now.getDate() + ' ' + bulan[now.getMonth()] + ' ' + now.getFullYear();
+        if (elTgl) elTgl.textContent = tglTeks;
+        if (elJam) elJam.textContent = pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds());
+    }
+
+    tick();
+    setInterval(tick, 1000);
+})();
+</script>
+
 <div class="card">
     <div class="card-header">
         <h5 class="mb-0"><i class="fas fa-home"></i> Dashboard</h5>
     </div>
     <div class="card-body">
         <?php if ($role == 'proktor'): ?>
-            <div class="row row-cols-2 row-cols-md-4 g-2 g-md-3 mb-4 dashboard-proktor-stats">
-                <div class="col">
-                    <div class="card bg-primary text-white h-100">
-                        <div class="card-body">
-                            <div class="d-flex justify-content-between align-items-center">
-                                <div>
-                                    <h6 class="card-subtitle mb-2">Total Guru</h6>
-                                    <h2 class="mb-0"><?php echo $total_guru; ?></h2>
-                                </div>
-                                <i class="fas fa-chalkboard-teacher fa-3x opacity-50"></i>
-                            </div>
-                        </div>
+            <div class="rmd-stats">
+                <div class="rmd-stat rmd-stat--primary">
+                    <span class="rmd-stat-ico"><i class="fas fa-chalkboard-teacher"></i></span>
+                    <div class="rmd-stat-body">
+                        <span class="rmd-stat-label">Total Guru</span>
+                        <span class="rmd-stat-value"><?php echo $total_guru; ?></span>
                     </div>
                 </div>
-                <div class="col">
-                    <div class="card bg-success text-white h-100">
-                        <div class="card-body">
-                            <div class="d-flex justify-content-between align-items-center">
-                                <div>
-                                    <h6 class="card-subtitle mb-2">Total Siswa</h6>
-                                    <h2 class="mb-0"><?php echo $total_siswa; ?></h2>
-                                </div>
-                                <i class="fas fa-user-graduate fa-3x opacity-50"></i>
-                            </div>
-                        </div>
+                <div class="rmd-stat rmd-stat--success">
+                    <span class="rmd-stat-ico"><i class="fas fa-user-graduate"></i></span>
+                    <div class="rmd-stat-body">
+                        <span class="rmd-stat-label">Total Siswa</span>
+                        <span class="rmd-stat-value"><?php echo $total_siswa; ?></span>
                     </div>
                 </div>
-                <div class="col">
-                    <div class="card bg-info text-white h-100">
-                        <div class="card-body">
-                            <div class="d-flex justify-content-between align-items-center">
-                                <div>
-                                    <h6 class="card-subtitle mb-2">Total Kelas</h6>
-                                    <h2 class="mb-0"><?php echo $total_kelas; ?></h2>
-                                </div>
-                                <i class="fas fa-school fa-3x opacity-50"></i>
-                            </div>
-                        </div>
+                <div class="rmd-stat rmd-stat--info">
+                    <span class="rmd-stat-ico"><i class="fas fa-school"></i></span>
+                    <div class="rmd-stat-body">
+                        <span class="rmd-stat-label">Total Kelas</span>
+                        <span class="rmd-stat-value"><?php echo $total_kelas; ?></span>
                     </div>
                 </div>
-                <div class="col">
-                    <div class="card bg-warning text-white h-100">
-                        <div class="card-body">
-                            <div class="d-flex justify-content-between align-items-center">
-                                <div>
-                                    <h6 class="card-subtitle mb-2">Total Materi</h6>
-                                    <h2 class="mb-0"><?php echo $total_materi; ?></h2>
-                                </div>
-                                <i class="fas fa-book fa-3x opacity-50"></i>
-                            </div>
-                        </div>
+                <div class="rmd-stat rmd-stat--warning">
+                    <span class="rmd-stat-ico"><i class="fas fa-book"></i></span>
+                    <div class="rmd-stat-body">
+                        <span class="rmd-stat-label">Total Materi</span>
+                        <span class="rmd-stat-value"><?php echo $total_materi; ?></span>
                     </div>
                 </div>
             </div>
@@ -532,26 +554,75 @@ $page_title = 'Dashboard';
             }
             ?>
             
-            <div class="card mt-3">
-                <div class="card-header" style="background-color: #2d5016; color: white;">
-                    <h6 class="mb-0"><i class="fas fa-info-circle"></i> Info RMD</h6>
+            <div class="card mt-3 rmd-info-card">
+                <div class="card-header rmd-info-head">
+                    <div class="rmd-info-head-main">
+                        <span class="rmd-info-ico"><i class="fas fa-circle-info"></i></span>
+                        <div>
+                            <h6 class="rmd-info-title">Info RMD</h6>
+                            <span class="rmd-info-sub">Rapor Mulok Digital v<?php echo htmlspecialchars(APP_VERSION); ?></span>
+                        </div>
+                    </div>
                 </div>
-                <div class="card-body">
-                    <div class="info-aplikasi">
-                        <?php 
-                        if (!empty($info_aplikasi)) {
-                            echo $info_aplikasi; 
-                        } else {
-                            echo 'Selamat datang di aplikasi Rapor Mulok Digital. Aplikasi ini digunakan untuk mengelola rapor mata pelajaran muatan lokal.';
-                        }
-                        ?>
+                <div class="card-body rmd-info-body">
+                    <div class="rmd-info-grid">
+                        <div class="rmd-info-item">
+                            <span class="rmd-info-item-label">Tahun Ajaran</span>
+                            <span class="rmd-info-item-value"><?php echo htmlspecialchars($profil['tahun_ajaran_aktif'] ?? '-'); ?></span>
+                        </div>
+                        <div class="rmd-info-item">
+                            <span class="rmd-info-item-label">Semester</span>
+                            <span class="rmd-info-item-value"><?php echo htmlspecialchars($profil['semester_aktif'] ?? '-'); ?></span>
+                        </div>
+                        <div class="rmd-info-item">
+                            <span class="rmd-info-item-label">Madrasah</span>
+                            <span class="rmd-info-item-value"><?php echo htmlspecialchars($profil['nama_madrasah'] ?? '-'); ?></span>
+                        </div>
+                        <div class="rmd-info-item">
+                            <span class="rmd-info-item-label">Status</span>
+                            <span class="rmd-info-item-value"><span class="rmd-info-dot"></span> Aktif</span>
+                        </div>
+                    </div>
+
+                    <div class="rmd-info-note">
+                        <i class="fas fa-quote-left"></i>
+                        <div class="info-aplikasi">
+                            <?php 
+                            if (!empty($info_aplikasi)) {
+                                echo $info_aplikasi; 
+                            } else {
+                                echo 'Selamat datang di aplikasi Rapor Mulok Digital. Aplikasi ini digunakan untuk mengelola rapor mata pelajaran muatan lokal.';
+                            }
+                            ?>
+                        </div>
                     </div>
                 </div>
             </div>
 
-            <div class="card mt-3">
-                <div class="card-header" style="background-color: #2d5016; color: white;">
-                    <h6 class="mb-0"><i class="fas fa-chart-line"></i> Progres Nilai Per Kelas</h6>
+            <div class="card mt-3 rmd-dash-menu-card">
+                <div class="card-header rmd-progress-head">
+                    <div class="rmd-info-head-main">
+                        <span class="rmd-info-ico"><i class="fas fa-th-large"></i></span>
+                        <div>
+                            <h6 class="rmd-info-title">Menu Aplikasi</h6>
+                            <span class="rmd-info-sub">Akses cepat semua fitur</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <?php $rmd_render_menu($rmd_mobile_items); ?>
+                </div>
+            </div>
+
+            <div class="card mt-3 rmd-progress-card">
+                <div class="card-header rmd-progress-head">
+                    <div class="rmd-info-head-main">
+                        <span class="rmd-info-ico"><i class="fas fa-chart-line"></i></span>
+                        <div>
+                            <h6 class="rmd-info-title">Progres Nilai Per Kelas</h6>
+                            <span class="rmd-info-sub">Pengiriman nilai materi mulok</span>
+                        </div>
+                    </div>
                 </div>
                 <div class="card-body">
                     <?php if ($tahun_ajaran_proktor === ''): ?>
@@ -565,33 +636,28 @@ $page_title = 'Dashboard';
                             <i class="fas fa-inbox"></i> Belum ada kelas aktif untuk ditampilkan.
                         </p>
                     <?php else: ?>
-                        <div class="row g-3">
+                        <div class="row g-2 g-md-3 rmd-progress-grid">
                             <?php foreach ($progres_nilai_kelas_list as $pn_kelas): 
                                 $p_pct = min(100, max(0, (float) $pn_kelas['persen']));
                                 $pn_total = (int) $pn_kelas['total_materi'];
                                 $pn_ok = (int) $pn_kelas['terkirim'];
                                 ?>
                                 <div class="col-6 col-md-6 col-xl-4">
-                                    <div class="border rounded-3 p-2 p-md-3 h-100 bg-light-subtle" style="background-color: #f8faf6 !important;">
-                                        <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
-                                            <span class="fw-semibold text-dark"><?php echo htmlspecialchars($pn_kelas['nama_kelas']); ?></span>
-                                            <span class="badge rounded-pill" style="background-color: #2d5016;"><?php echo htmlspecialchars((string) $pn_kelas['persen']); ?>%</span>
+                                    <div class="rmd-progress-tile">
+                                        <div class="rmd-progress-top">
+                                            <span class="rmd-progress-kelas"><?php echo htmlspecialchars($pn_kelas['nama_kelas']); ?></span>
+                                            <span class="rmd-progress-pct"><?php echo (int) round((float) $pn_kelas['persen']); ?>%</span>
                                         </div>
-                                        <div class="progress mb-2" style="height: 24px;">
-                                            <div class="progress-bar progress-bar-striped"
-                                                 role="progressbar"
-                                                 style="width: <?php echo $p_pct; ?>%; background-color: #2d5016;"
-                                                 aria-valuenow="<?php echo $p_pct; ?>"
-                                                 aria-valuemin="0"
-                                                 aria-valuemax="100">
-                                                <?php if ($pn_total > 0): ?>
-                                                    <?php echo $pn_ok; ?> / <?php echo $pn_total; ?>
-                                                <?php else: ?>
-                                                    <span class="text-muted">—</span>
-                                                <?php endif; ?>
-                                            </div>
+                                        <div class="rmd-progress-bar">
+                                            <span class="rmd-progress-fill" style="width: <?php echo $p_pct; ?>%;"></span>
                                         </div>
-                                        <small class="text-muted">Materi mulok dengan nilai terkirim</small>
+                                        <div class="rmd-progress-meta">
+                                            <?php if ($pn_total > 0): ?>
+                                                <span><i class="fas fa-check-circle"></i> <?php echo $pn_ok; ?> / <?php echo $pn_total; ?> materi</span>
+                                            <?php else: ?>
+                                                <span>Belum ada materi</span>
+                                            <?php endif; ?>
+                                        </div>
                                     </div>
                                 </div>
                             <?php endforeach; ?>
@@ -600,7 +666,7 @@ $page_title = 'Dashboard';
                 </div>
             </div>
 
-            <div class="card mt-3">
+            <div class="card mt-3 rmd-aktivitas-card">
                 <div class="card-header" style="background-color: #2d5016; color: white;">
                     <h6 class="mb-0">
                         <i class="fas fa-history"></i> Aktivitas Pengguna (24 Jam Terakhir)
@@ -664,7 +730,7 @@ $page_title = 'Dashboard';
                                         $jenis_aktivitas = $aktivitas['jenis_aktivitas'] ?? 'login';
                                         $deskripsi = $aktivitas['deskripsi'] ?? '';
                                         $icon_map = [
-                                            'login' => 'fa-sign-in-alt',
+                                            'login' => 'fa-right-to-bracket',
                                             'logout' => 'fa-sign-out-alt',
                                             'create' => 'fa-plus-circle',
                                             'read' => 'fa-eye',
@@ -895,127 +961,176 @@ $page_title = 'Dashboard';
             </div>
             
         <?php elseif ($role == 'guru'): ?>
-            <div class="row mb-4">
-                <div class="col-md-4">
-                    <div class="card">
-                        <div class="card-body text-center">
-                            <div class="position-relative d-inline-block">
-                                <?php 
-                                $foto_guru = $_SESSION['foto'] ?? '';
-                                $nama_guru = $_SESSION['nama'] ?? 'User';
-                                $inisial_guru = strtoupper(substr($nama_guru, 0, 1));
-                                
-                                // Cek apakah foto ada dan file exist
-                                if (!empty($foto_guru) && file_exists('uploads/' . $foto_guru) && $foto_guru != 'default.png') {
-                                    $foto_src = 'uploads/' . htmlspecialchars($foto_guru);
-                                    $use_avatar = false;
-                                } else {
-                                    // Gunakan avatar dengan inisial
-                                    $foto_src = 'data:image/svg+xml;base64,' . base64_encode('<svg width="150" height="150" xmlns="http://www.w3.org/2000/svg"><circle cx="75" cy="75" r="75" fill="#2d5016"/><text x="75" y="75" font-family="Arial, sans-serif" font-size="60" font-weight="bold" fill="white" text-anchor="middle" dominant-baseline="central">' . htmlspecialchars($inisial_guru) . '</text></svg>');
-                                    $use_avatar = true;
-                                }
-                                ?>
-                                <img src="<?php echo $foto_src; ?>" 
-                                     alt="Foto" class="rounded-circle mb-3" width="150" height="150" 
-                                     id="fotoProfilGuru"
-                                     style="object-fit: cover;" 
-                                     onerror="<?php if (!$use_avatar): ?>this.onerror=null; this.src='data:image/svg+xml;base64,<?php echo base64_encode('<svg width="150" height="150" xmlns="http://www.w3.org/2000/svg"><circle cx="75" cy="75" r="75" fill="#2d5016"/><text x="75" y="75" font-family="Arial, sans-serif" font-size="60" font-weight="bold" fill="white" text-anchor="middle" dominant-baseline="central">' . htmlspecialchars($inisial_guru) . '</text></svg>'); ?>';<?php endif; ?>">
-                                <?php if (!$use_avatar): ?>
-                                <button type="button" class="btn btn-sm btn-primary position-absolute bottom-0 end-0 rounded-circle" 
-                                        style="width: 40px; height: 40px; padding: 0; border: 2px solid white;"
-                                        onclick="openEditFotoModal('guru')" title="Edit Foto">
-                                    <i class="fas fa-camera"></i>
-                                </button>
-                                <?php else: ?>
-                                <button type="button" class="btn btn-sm btn-primary position-absolute bottom-0 end-0 rounded-circle" 
-                                        style="width: 40px; height: 40px; padding: 0; border: 2px solid white;"
-                                        onclick="openEditFotoModal('guru')" title="Upload Foto">
-                                    <i class="fas fa-camera"></i>
-                                </button>
-                                <?php endif; ?>
-                            </div>
-                            <h5><?php echo htmlspecialchars($nama_guru); ?></h5>
-                            <p class="text-muted"><?php echo ucfirst(str_replace('_', ' ', $_SESSION['role'])); ?></p>
+            <?php
+            $guru_kelas_unik = [];
+            $guru_total_terkirim = 0;
+            foreach ($materi_data as $rmd_materi_row) {
+                $guru_kelas_unik[(string) ($rmd_materi_row['nama_kelas'] ?? '')] = true;
+                if (($rmd_materi_row['status_nilai'] ?? '') === 'terkirim') {
+                    $guru_total_terkirim++;
+                }
+            }
+            $guru_total_materi = count($materi_data);
+            $guru_total_kelas = count($guru_kelas_unik);
+            $guru_total_belum = max(0, $guru_total_materi - $guru_total_terkirim);
+            ?>
+
+            <div class="rmd-stats">
+                <div class="rmd-stat rmd-stat--primary">
+                    <span class="rmd-stat-ico"><i class="fas fa-book"></i></span>
+                    <div class="rmd-stat-body">
+                        <span class="rmd-stat-label">Materi Diampu</span>
+                        <span class="rmd-stat-value"><?php echo $guru_total_materi; ?></span>
+                    </div>
+                </div>
+                <div class="rmd-stat rmd-stat--info">
+                    <span class="rmd-stat-ico"><i class="fas fa-school"></i></span>
+                    <div class="rmd-stat-body">
+                        <span class="rmd-stat-label">Kelas Diampu</span>
+                        <span class="rmd-stat-value"><?php echo $guru_total_kelas; ?></span>
+                    </div>
+                </div>
+                <div class="rmd-stat rmd-stat--success">
+                    <span class="rmd-stat-ico"><i class="fas fa-check-circle"></i></span>
+                    <div class="rmd-stat-body">
+                        <span class="rmd-stat-label">Nilai Terkirim</span>
+                        <span class="rmd-stat-value"><?php echo $guru_total_terkirim; ?></span>
+                    </div>
+                </div>
+                <div class="rmd-stat rmd-stat--warning">
+                    <span class="rmd-stat-ico"><i class="fas fa-clock"></i></span>
+                    <div class="rmd-stat-body">
+                        <span class="rmd-stat-label">Belum Dikirim</span>
+                        <span class="rmd-stat-value"><?php echo $guru_total_belum; ?></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card mt-3 rmd-info-card">
+                <div class="card-header rmd-info-head">
+                    <div class="rmd-info-head-main">
+                        <span class="rmd-info-ico"><i class="fas fa-circle-info"></i></span>
+                        <div>
+                            <h6 class="rmd-info-title">Info RMD</h6>
+                            <span class="rmd-info-sub">Rapor Mulok Digital v<?php echo htmlspecialchars(APP_VERSION); ?></span>
                         </div>
                     </div>
                 </div>
-                <div class="col-md-4">
-                    <div class="card">
-                        <div class="card-header" style="background-color: #2d5016; color: white;">
-                            <h6 class="mb-0"><i class="fas fa-book"></i> Materi yang Diampu</h6>
+                <div class="card-body rmd-info-body">
+                    <div class="rmd-info-grid">
+                        <div class="rmd-info-item">
+                            <span class="rmd-info-item-label">Tahun Ajaran</span>
+                            <span class="rmd-info-item-value"><?php echo htmlspecialchars($profil['tahun_ajaran_aktif'] ?? '-'); ?></span>
                         </div>
-                        <div class="card-body">
-                            <h2 class="mb-0"><?php echo !empty($materi_data) ? count($materi_data) : 0; ?></h2>
+                        <div class="rmd-info-item">
+                            <span class="rmd-info-item-label">Semester</span>
+                            <span class="rmd-info-item-value"><?php echo htmlspecialchars($profil['semester_aktif'] ?? '-'); ?></span>
+                        </div>
+                        <div class="rmd-info-item">
+                            <span class="rmd-info-item-label">Madrasah</span>
+                            <span class="rmd-info-item-value"><?php echo htmlspecialchars($profil['nama_madrasah'] ?? '-'); ?></span>
+                        </div>
+                        <div class="rmd-info-item">
+                            <span class="rmd-info-item-label">Status</span>
+                            <span class="rmd-info-item-value"><span class="rmd-info-dot"></span> Aktif</span>
                         </div>
                     </div>
-                </div>
-                <div class="col-md-4">
-                    <div class="card">
-                        <div class="card-header" style="background-color: #2d5016; color: white;">
-                            <h6 class="mb-0"><i class="fas fa-id-card"></i> Identitas Guru</h6>
-                        </div>
-                        <div class="card-body">
-                            <div class="mb-2">
-                                <strong><i class="fas fa-user"></i> Nama:</strong><br>
-                                <span><?php echo htmlspecialchars($user_data['nama'] ?? $nama_guru); ?></span>
-                            </div>
-                            <div class="mb-2">
-                                <strong><i class="fas fa-map-marker-alt"></i> Tempat Lahir:</strong><br>
-                                <span><?php echo htmlspecialchars($user_data['tempat_lahir'] ?? '-'); ?></span>
-                            </div>
-                            <div class="mb-2">
-                                <strong><i class="fas fa-calendar"></i> Tanggal Lahir:</strong><br>
-                                <span><?php echo !empty($user_data['tanggal_lahir']) ? date('d/m/Y', strtotime($user_data['tanggal_lahir'])) : '-'; ?></span>
-                            </div>
-                            <div class="mb-0">
-                                <strong><i class="fas fa-graduation-cap"></i> Pendidikan:</strong><br>
-                                <span><?php echo htmlspecialchars($user_data['pendidikan'] ?? '-'); ?></span>
-                            </div>
+
+                    <div class="rmd-info-note">
+                        <i class="fas fa-quote-left"></i>
+                        <div class="info-aplikasi">
+                            Isi nilai setiap materi, lalu kirim sebelum batas akhir penilaian semester agar rapor dapat dicetak tepat waktu.
                         </div>
                     </div>
                 </div>
             </div>
-            
-            <div class="card">
-                <div class="card-header bg-light">
-                    <h6 class="mb-0">Materi yang Diampu</h6>
+
+            <div class="card mt-3 rmd-dash-menu-card">
+                <div class="card-header rmd-progress-head">
+                    <div class="rmd-info-head-main">
+                        <span class="rmd-info-ico"><i class="fas fa-th-large"></i></span>
+                        <div>
+                            <h6 class="rmd-info-title">Menu Aplikasi</h6>
+                            <span class="rmd-info-sub">Akses cepat fitur guru</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="rmd-dash-menu">
+                        <a class="rmd-menu-tile" href="<?php echo $basePath; ?>index.php">
+                            <span class="rmd-menu-ico"><i class="fas fa-home"></i></span>
+                            <span class="rmd-menu-label">Dashboard</span>
+                        </a>
+                        <a class="rmd-menu-tile" href="<?php echo $basePath; ?>guru/materi-diampu.php">
+                            <span class="rmd-menu-ico"><i class="fas fa-clipboard-check"></i></span>
+                            <span class="rmd-menu-label">Nilai</span>
+                        </a>
+                        <?php
+                        $guru_menu_seen = [];
+                        foreach ($materi_data as $rmd_menu_materi):
+                            $rmd_menu_id = (int) $rmd_menu_materi['id'];
+                            if (isset($guru_menu_seen[$rmd_menu_id])) {
+                                continue;
+                            }
+                            $guru_menu_seen[$rmd_menu_id] = true;
+                            $rmd_menu_ok = ($rmd_menu_materi['status_nilai'] ?? '') === 'terkirim';
+                        ?>
+                        <a class="rmd-menu-tile" href="<?php echo $basePath; ?>guru/penilaian.php?materi_id=<?php echo $rmd_menu_id; ?>">
+                            <span class="rmd-menu-dot <?php echo $rmd_menu_ok ? 'is-ok' : 'is-pending'; ?>" title="<?php echo $rmd_menu_ok ? 'Nilai sudah dikirim' : 'Nilai belum dikirim'; ?>"></span>
+                            <span class="rmd-menu-ico"><i class="fas fa-book"></i></span>
+                            <span class="rmd-menu-label"><?php echo htmlspecialchars($rmd_menu_materi['nama_mulok']); ?></span>
+                        </a>
+                        <?php endforeach; ?>
+                        <a class="rmd-menu-tile" href="<?php echo $basePath; ?>profil.php">
+                            <span class="rmd-menu-ico"><i class="fas fa-user-circle"></i></span>
+                            <span class="rmd-menu-label">Profil</span>
+                        </a>
+                        <a class="rmd-menu-tile" href="#" onclick="logout(); return false;">
+                            <span class="rmd-menu-ico"><i class="fas fa-sign-out-alt"></i></span>
+                            <span class="rmd-menu-label">Logout</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card mt-3 rmd-progress-card">
+                <div class="card-header rmd-progress-head">
+                    <div class="rmd-info-head-main">
+                        <span class="rmd-info-ico"><i class="fas fa-chart-line"></i></span>
+                        <div>
+                            <h6 class="rmd-info-title">Nilai Per Materi</h6>
+                            <span class="rmd-info-sub">Status pengiriman nilai yang Anda ampu</span>
+                        </div>
+                    </div>
                 </div>
                 <div class="card-body">
                     <?php if (!empty($materi_data)): ?>
-                        <div class="table-responsive">
-                            <table class="table table-bordered">
-                                <thead>
-                                    <tr>
-                                        <th>No</th>
-                                        <th>Materi Mulok</th>
-                                        <th>Kelas</th>
-                                        <th>Status Nilai</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <?php 
-                                    $no = 1;
-                                    foreach ($materi_data as $materi): 
-                                    ?>
-                                        <tr>
-                                            <td><?php echo $no++; ?></td>
-                                            <td><?php echo htmlspecialchars($materi['nama_mulok']); ?></td>
-                                            <td><?php echo htmlspecialchars($materi['nama_kelas']); ?></td>
-                                            <td>
-                                                <?php if ($materi['status_nilai'] == 'terkirim'): ?>
-                                                    <span class="badge bg-success">Terkirim</span>
-                                                <?php else: ?>
-                                                    <span class="badge bg-danger">Belum</span>
-                                                <?php endif; ?>
-                                            </td>
-                                        </tr>
-                                    <?php endforeach; ?>
-                                </tbody>
-                            </table>
+                        <div class="rmd-nilai-list">
+                            <?php foreach ($materi_data as $materi): 
+                                $rmd_ok = ($materi['status_nilai'] ?? '') === 'terkirim';
+                            ?>
+                            <a class="rmd-nilai-row" href="<?php echo $basePath; ?>guru/penilaian.php?materi_id=<?php echo (int) $materi['id']; ?>">
+                                <span class="rmd-nilai-ico<?php echo $rmd_ok ? '' : ' is-pending'; ?>">
+                                    <i class="fas <?php echo $rmd_ok ? 'fa-check' : 'fa-pen'; ?>"></i>
+                                </span>
+                                <span class="rmd-nilai-body">
+                                    <span class="rmd-nilai-name"><?php echo htmlspecialchars($materi['nama_mulok']); ?></span>
+                                    <span class="rmd-nilai-sub">Kelas <?php echo htmlspecialchars($materi['nama_kelas']); ?></span>
+                                </span>
+                                <span class="rmd-nilai-badge<?php echo $rmd_ok ? '' : ' is-pending'; ?>"><?php echo $rmd_ok ? 'Terkirim' : 'Belum'; ?></span>
+                                <i class="fas fa-chevron-right rmd-nilai-chev"></i>
+                            </a>
+                            <?php endforeach; ?>
                         </div>
                     <?php else: ?>
-                        <p class="text-muted">Belum ada materi yang diampu.</p>
+                        <div class="alert alert-warning py-2 small mb-0" role="alert">
+                            <i class="fas fa-info-circle"></i> Belum ada materi yang diampu pada semester aktif.
+                        </div>
                     <?php endif; ?>
+
+                    <a class="btn btn-primary w-100 mt-3" href="<?php echo $basePath; ?>guru/materi-diampu.php">
+                        <i class="fas fa-tasks"></i> Lihat Semua Status Nilai
+                    </a>
                 </div>
             </div>
         <?php endif; ?>
@@ -1045,38 +1160,212 @@ $page_title = 'Dashboard';
     font-size: 2rem !important;
 }
 
-/* Dashboard proktor: 2 kolom di mobile — tipografi dan padding lebih ringkas */
+/* ---------- Sapaan dashboard (pattern islami) ---------- */
+.rmd-greet {
+    position: relative;
+    overflow: hidden;
+    border-radius: 18px;
+    margin-bottom: 16px;
+    background: linear-gradient(135deg, #1f3a0f 0%, #2d5016 55%, #3f6b23 100%);
+    color: #ffffff;
+    box-shadow: 0 6px 20px rgba(16, 24, 40, 0.18);
+}
+
+.rmd-greet-pattern {
+    position: absolute;
+    inset: 0;
+    opacity: 0.16;
+    background-image:
+        radial-gradient(circle at 50% 0, #ffffff 0 2px, transparent 2px),
+        linear-gradient(45deg, transparent 46%, #ffffff 46% 54%, transparent 54%),
+        linear-gradient(-45deg, transparent 46%, #ffffff 46% 54%, transparent 54%);
+    background-size: 46px 46px, 46px 46px, 46px 46px;
+    background-position: 0 0, 0 0, 0 0;
+    pointer-events: none;
+}
+
+.rmd-greet-body {
+    position: relative;
+    padding: 16px 18px 18px;
+}
+
+.rmd-greet-salam {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    opacity: 0.95;
+}
+
+.rmd-greet-salam i {
+    font-size: 14px;
+    opacity: 0.9;
+}
+
+.rmd-greet-name {
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.3;
+    margin-top: 0;
+    overflow-wrap: anywhere;
+}
+
+.rmd-greet-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.rmd-greet-date,
+.rmd-greet-time {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 11px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.16);
+    font-size: 11.5px;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.rmd-greet-time {
+    font-variant-numeric: tabular-nums;
+}
+
 @media (max-width: 767.98px) {
-    .dashboard-proktor-stats .card-body {
-        padding: 0.625rem;
+    .rmd-greet {
+        border-radius: 16px;
+        margin-bottom: 12px;
     }
 
-    .dashboard-proktor-stats .card-body .d-flex {
-        flex-wrap: nowrap;
-        gap: 0.35rem;
+    .rmd-greet-body {
+        padding: 14px 16px 16px;
     }
 
-    .dashboard-proktor-stats .card.bg-primary .card-body h2,
-    .dashboard-proktor-stats .card.bg-success .card-body h2,
-    .dashboard-proktor-stats .card.bg-info .card-body h2,
-    .dashboard-proktor-stats .card.bg-warning .card-body h2 {
-        font-size: 1.35rem;
+    .rmd-greet-salam {
+        font-size: 12px;
     }
 
-    .dashboard-proktor-stats .card.bg-primary .card-body h6,
-    .dashboard-proktor-stats .card.bg-success .card-body h6,
-    .dashboard-proktor-stats .card.bg-info .card-body h6,
-    .dashboard-proktor-stats .card.bg-warning .card-body h6 {
-        font-size: 0.72rem;
-        margin-bottom: 0.35rem !important;
+    .rmd-greet-name {
+        font-size: 17px;
+    }
+
+    .rmd-greet-meta {
+        gap: 6px;
+        margin-top: 10px;
+    }
+
+    .rmd-greet-date,
+    .rmd-greet-time {
+        font-size: 10.5px;
+        padding: 5px 9px;
+    }
+}
+
+/* Dashboard proktor: grid statistik adaptif */
+.rmd-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 20px;
+}
+
+.rmd-stat {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px 18px;
+    border-radius: 16px;
+    color: #fff;
+    box-shadow: 0 4px 14px rgba(16, 24, 40, 0.12);
+    min-width: 0;
+}
+
+.rmd-stat--primary {
+    background: linear-gradient(135deg, #1d4ed8 0%, #3b82f6 100%);
+}
+
+.rmd-stat--success {
+    background: linear-gradient(135deg, #2d5016 0%, #4a7c2a 100%);
+}
+
+.rmd-stat--info {
+    background: linear-gradient(135deg, #0369a1 0%, #0ea5e9 100%);
+}
+
+.rmd-stat--warning {
+    background: linear-gradient(135deg, #b45309 0%, #f59e0b 100%);
+}
+
+.rmd-stat-ico {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 46px;
+    height: 46px;
+    flex: 0 0 46px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.2);
+    font-size: 20px;
+}
+
+.rmd-stat-body {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.rmd-stat-label {
+    font-size: 12px;
+    font-weight: 600;
+    opacity: 0.92;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.rmd-stat-value {
+    font-size: 26px;
+    font-weight: 700;
+    line-height: 1.15;
+}
+
+@media (max-width: 767.98px) {
+    .rmd-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        margin-bottom: 14px;
+    }
+
+    .rmd-stat {
+        gap: 10px;
+        padding: 12px;
+        border-radius: 14px;
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .rmd-stat-ico {
+        width: 34px;
+        height: 34px;
+        flex: 0 0 34px;
+        border-radius: 10px;
+        font-size: 15px;
+    }
+
+    .rmd-stat-label {
+        font-size: 11px;
+        white-space: normal;
         line-height: 1.2;
     }
 
-    .dashboard-proktor-stats .card.bg-primary .card-body i,
-    .dashboard-proktor-stats .card.bg-success .card-body i,
-    .dashboard-proktor-stats .card.bg-info .card-body i,
-    .dashboard-proktor-stats .card.bg-warning .card-body i {
-        font-size: 1.35rem !important;
+    .rmd-stat-value {
+        font-size: 22px;
     }
 }
 

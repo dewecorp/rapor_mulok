@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 require_once __DIR__ . '/../config/config.php';
 require_once __DIR__ . '/../config/database.php';
 requireLogin();
@@ -46,19 +46,25 @@ $materi_guru_by_kategori = [];
 
 // Cek apakah kolom kategori_mulok ada (untuk semua role)
 $has_kategori_mulok = false;
+$has_kode_mulok = false;
 try {
     $columns = $conn->query("SHOW COLUMNS FROM materi_mulok");
     if ($columns) {
         while ($col = $columns->fetch_assoc()) {
             if ($col['Field'] == 'kategori_mulok') {
                 $has_kategori_mulok = true;
-                break;
+            }
+            if ($col['Field'] == 'kode_mulok') {
+                $has_kode_mulok = true;
             }
         }
     }
 } catch (Exception $e) {
     // Ignore
 }
+
+// Kolom label kategori materi yang aman (fallback ke id bila kolom tidak ada)
+$rmd_kolom_kategori = $has_kategori_mulok ? 'kategori_mulok' : ($has_kode_mulok ? 'kode_mulok' : 'id');
 
 /**
  * Cek apakah nilai materi sudah dikirim untuk kelas pada semester/tahun ajaran aktif.
@@ -100,7 +106,7 @@ if ($user && $user['role'] == 'wali_kelas') {
         $tahun_ajaran_aktif = $profil['tahun_ajaran_aktif'] ?? '';
         // Ambil materi yang diampu oleh wali kelas di semester aktif
         // Filter berdasarkan kelas yang diampu oleh wali kelas tersebut
-        $kolom_kategori = $has_kategori_mulok ? 'm.kategori_mulok' : 'm.kode_mulok';
+        $kolom_kategori = $has_kategori_mulok ? 'm.kategori_mulok' : ($has_kode_mulok ? 'm.kode_mulok' : 'm.id');
         $stmt_materi = $conn->prepare("SELECT DISTINCT m.id, m.nama_mulok, k.nama_kelas, k.id as kelas_id, $kolom_kategori as kategori
                       FROM mengampu_materi mm
                       INNER JOIN materi_mulok m ON mm.materi_mulok_id = m.id
@@ -133,7 +139,7 @@ if ($user && $user['role'] == 'wali_kelas') {
         $semester_aktif = $profil['semester_aktif'] ?? '1';
         $tahun_ajaran_aktif = $profil['tahun_ajaran_aktif'] ?? '';
         // Ambil materi yang diampu oleh guru di semester aktif
-        $kolom_kategori = $has_kategori_mulok ? 'm.kategori_mulok' : 'm.kode_mulok';
+        $kolom_kategori = $has_kategori_mulok ? 'm.kategori_mulok' : ($has_kode_mulok ? 'm.kode_mulok' : 'm.id');
         $stmt_materi = $conn->prepare("SELECT DISTINCT m.id, m.nama_mulok, k.nama_kelas, k.id as kelas_id, $kolom_kategori as kategori
                       FROM mengampu_materi mm
                       INNER JOIN materi_mulok m ON mm.materi_mulok_id = m.id
@@ -952,6 +958,56 @@ $full_title = $page_title_value . ' - ' . APP_NAME;
             font-size: 14px;
             padding: 10px 15px;
         }
+
+        /* Input password: tombol mata di dalam field */
+        .rmd-pass {
+            position: relative;
+            display: block;
+            width: 100%;
+        }
+
+        .rmd-pass .rmd-pass-input {
+            width: 100%;
+            padding-right: 46px;
+        }
+
+        .rmd-pass .rmd-pass-toggle {
+            position: absolute;
+            top: 50%;
+            right: 6px;
+            transform: translateY(-50%);
+            width: 34px;
+            height: 34px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+            margin: 0;
+            border: 0;
+            border-radius: 8px;
+            background: transparent;
+            color: #7a8a6b;
+            font-size: 14px;
+            line-height: 1;
+            cursor: pointer;
+            transition: background 0.15s ease, color 0.15s ease;
+        }
+
+        .rmd-pass .rmd-pass-toggle:hover,
+        .rmd-pass .rmd-pass-toggle:focus-visible {
+            background: #eef6e6;
+            color: var(--hijau-kemenag);
+            outline: none;
+        }
+
+        .rmd-pass .rmd-pass-toggle:active {
+            background: #e2eed4;
+        }
+
+        .rmd-pass .rmd-pass-input::-ms-reveal,
+        .rmd-pass .rmd-pass-input::-ms-clear {
+            display: none;
+        }
         
         .btn {
             font-size: 14px;
@@ -1405,13 +1461,21 @@ $full_title = $page_title_value . ' - ' . APP_NAME;
             }
             
             .input-group {
-                flex-wrap: wrap;
+                flex-wrap: nowrap;
             }
             
-            .input-group .form-control,
-            .input-group .btn {
-                flex: 1 1 100%;
-                margin-bottom: 5px;
+            .input-group .form-control {
+                flex: 1 1 auto;
+                width: 1%;
+                min-width: 0;
+                margin-bottom: 0;
+            }
+
+            .input-group .btn,
+            .input-group .input-group-text {
+                flex: 0 0 auto;
+                width: auto;
+                margin-bottom: 0;
             }
             
             .navbar {
@@ -1544,13 +1608,13 @@ $full_title = $page_title_value . ' - ' . APP_NAME;
 
             /* DataTables: kontrol atas/bawah rata kiri dan selebar kartu */
             .dataTables_wrapper .row {
-                margin-left: 0;
-                margin-right: 0;
+                margin-left: 0 !important;
+                margin-right: 0 !important;
             }
 
             .dataTables_wrapper .row > * {
-                padding-left: 0;
-                padding-right: 0;
+                padding-left: 0 !important;
+                padding-right: 0 !important;
             }
 
             .dataTables_wrapper .dataTables_length,
@@ -1685,14 +1749,1354 @@ $full_title = $page_title_value . ' - ' . APP_NAME;
                 padding: 8px 15px;
             }
         }
+
+        /* ============================================================
+           MOBILE APP SHELL (<= 991px)
+           Topbar ringkas + bottom navigation + menu grid + tabel jadi kartu
+           ============================================================ */
+        .rmd-bottomnav,
+        .rmd-app-only,
+        .rmd-dash-menu-card {
+            display: none;
+        }
+
+        /* ---------- Menu tile (global, dipakai di dashboard) ---------- */
+        .rmd-dash-menu {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
+            gap: 10px;
+        }
+
+        .rmd-menu-tile {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            min-height: 92px;
+            padding: 12px 8px;
+            background: #ffffff;
+            border: 1px solid #eef1f4;
+            border-radius: 14px;
+            color: #1a3009;
+            text-decoration: none;
+            text-align: center;
+            transition: background 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .rmd-menu-tile:hover {
+            background: #f6faf1;
+            box-shadow: 0 3px 10px rgba(16, 24, 40, 0.08);
+            color: #1a3009;
+        }
+
+        .rmd-menu-tile:active {
+            transform: scale(0.97);
+        }
+
+        .rmd-menu-tile.active {
+            background: #e8f5e9;
+            box-shadow: inset 0 0 0 2px var(--hijau-kemenag-light);
+        }
+
+        .rmd-menu-ico {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            background: #eef6e6;
+            color: var(--hijau-kemenag);
+            font-size: 17px;
+            flex: 0 0 auto;
+        }
+
+        .rmd-menu-label {
+            font-size: 11.5px;
+            font-weight: 600;
+            line-height: 1.25;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        /* Status nilai pada tile menu & daftar nilai guru */
+        .rmd-menu-dot {
+            position: absolute;
+            top: 9px;
+            right: 9px;
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.9);
+        }
+
+        .rmd-menu-dot.is-ok {
+            background: #22c55e;
+        }
+
+        .rmd-menu-dot.is-pending {
+            background: #ef4444;
+        }
+
+        .rmd-nilai-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .rmd-nilai-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 12px;
+            border: 1px solid #eef1f4;
+            border-radius: 12px;
+            background: #ffffff;
+            color: #1a3009;
+            text-decoration: none;
+            min-width: 0;
+            transition: background 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .rmd-nilai-row:hover {
+            background: #f6faf1;
+            box-shadow: 0 2px 8px rgba(16, 24, 40, 0.07);
+            color: #1a3009;
+        }
+
+        .rmd-nilai-ico {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 36px;
+            height: 36px;
+            flex: 0 0 36px;
+            border-radius: 10px;
+            background: #eef6e6;
+            color: #2d5016;
+            font-size: 13px;
+        }
+
+        .rmd-nilai-ico.is-pending {
+            background: #fee2e2;
+            color: #b91c1c;
+        }
+
+        .rmd-nilai-body {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            flex: 1 1 auto;
+            min-width: 0;
+        }
+
+        .rmd-nilai-name {
+            font-size: 13px;
+            font-weight: 700;
+            line-height: 1.25;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .rmd-nilai-sub {
+            font-size: 11px;
+            font-weight: 500;
+            color: #667085;
+            line-height: 1.3;
+        }
+
+        .rmd-nilai-badge {
+            flex: 0 0 auto;
+            padding: 4px 9px;
+            border-radius: 999px;
+            font-size: 10.5px;
+            font-weight: 700;
+            line-height: 1.4;
+            background: #dcfce7;
+            color: #166534;
+            white-space: nowrap;
+        }
+
+        .rmd-nilai-badge.is-pending {
+            background: #fee2e2;
+            color: #b91c1c;
+        }
+
+        .rmd-nilai-chev {
+            flex: 0 0 auto;
+            color: #98a2b3;
+            font-size: 11px;
+        }
+
+        /* ---------- Info RMD ala app (global: desktop + mobile) ---------- */
+        .rmd-info-card,
+        .rmd-progress-card {
+            border-radius: 16px;
+            border: 0;
+            overflow: hidden;
+        }
+
+        .rmd-info-head,
+        .rmd-progress-head {
+            background: linear-gradient(135deg, #1f3a0f 0%, #2d5016 55%, #3f6b23 100%) !important;
+            color: #ffffff !important;
+            border: 0 !important;
+            padding: 14px 16px !important;
+            display: block !important;
+            text-align: left;
+        }
+
+        .rmd-info-head-main {
+            display: flex !important;
+            align-items: center;
+            gap: 12px;
+            text-align: left;
+            width: 100%;
+        }
+
+        .rmd-info-ico {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 38px;
+            height: 38px;
+            flex: 0 0 38px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.18);
+            color: #fff;
+            font-size: 16px;
+        }
+
+        .rmd-info-head h5,
+        .rmd-info-head h6,
+        .rmd-progress-head h5,
+        .rmd-progress-head h6,
+        .rmd-info-title {
+            color: #ffffff !important;
+            margin: 0;
+            font-size: 15px;
+            font-weight: 700;
+            line-height: 1.2;
+        }
+
+        .rmd-info-sub {
+            display: block;
+            font-size: 11px;
+            font-weight: 500;
+            color: rgba(255, 255, 255, 0.88) !important;
+            margin-top: 2px;
+        }
+
+        .rmd-info-head i,
+        .rmd-progress-head i {
+            color: inherit;
+        }
+
+        .rmd-info-body {
+            padding: 16px !important;
+        }
+
+        .rmd-info-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .rmd-info-item {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            background: #f6faf1;
+            border: 1px solid #e6efe0;
+            border-radius: 10px;
+            padding: 9px 11px;
+            min-width: 0;
+        }
+
+        .rmd-info-item-label {
+            font-size: 10.5px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+            color: #7a8a6b;
+        }
+
+        .rmd-info-item-value {
+            font-size: 12.5px;
+            font-weight: 700;
+            color: #1a3009;
+            line-height: 1.3;
+            overflow-wrap: anywhere;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .rmd-info-dot {
+            display: inline-block;
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #22c55e;
+            box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.18);
+            flex: 0 0 7px;
+        }
+
+        .rmd-info-note {
+            display: flex;
+            gap: 10px;
+            padding: 12px;
+            border-radius: 12px;
+            background: #f9fcf6;
+            border-left: 3px solid var(--hijau-kemenag-light);
+            color: #475467;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .rmd-info-note > i {
+            color: var(--hijau-kemenag-light);
+            opacity: 0.5;
+            font-size: 13px;
+            margin-top: 2px;
+            flex: 0 0 auto;
+        }
+
+        .rmd-info-note .info-aplikasi {
+            margin: 0;
+        }
+
+        .rmd-info-note .info-aplikasi p {
+            margin-bottom: 8px;
+        }
+
+        .rmd-info-note .info-aplikasi p:last-child {
+            margin-bottom: 0;
+        }
+
+        .rmd-info-body .info-aplikasi {
+            font-size: 13.5px;
+            line-height: 1.6;
+            color: #344054;
+        }
+
+        /* ---------- Tile progres nilai (global: desktop + mobile) ---------- */
+        .rmd-progress-tile {
+            height: 100%;
+            background: #f7faf4;
+            border: 1px solid #e8f0e0;
+            border-radius: 14px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+        }
+
+        .rmd-progress-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            min-width: 0;
+        }
+
+        .rmd-progress-kelas {
+            font-size: 12.5px;
+            font-weight: 700;
+            color: #1a3009;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            min-width: 0;
+        }
+
+        .rmd-progress-pct {
+            flex: 0 0 auto;
+            background: var(--hijau-kemenag);
+            color: #fff;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 3px 9px;
+            border-radius: 999px;
+            line-height: 1.5;
+        }
+
+        .rmd-progress-bar {
+            display: block;
+            width: 100%;
+            height: 8px;
+            border-radius: 999px;
+            background: #e3ebda;
+            overflow: hidden;
+        }
+
+        .rmd-progress-fill {
+            display: block;
+            height: 100%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, var(--hijau-kemenag) 0%, var(--hijau-kemenag-light) 100%);
+            transition: width 0.4s ease;
+        }
+
+        .rmd-progress-meta {
+            font-size: 11px;
+            font-weight: 500;
+            color: #667085;
+            line-height: 1.35;
+        }
+
+        .rmd-progress-meta i {
+            color: var(--hijau-kemenag);
+            margin-right: 2px;
+        }
+
+        /* Tombol kembali di topbar: hanya tampil di mobile */
+        .rmd-nav-back {
+            display: none;
+        }
+
+        @media (max-width: 991px) {
+            :root {
+                --rmd-bottomnav-h: 62px;
+                --rmd-topbar-gap: 8px;
+            }
+
+            body {
+                background: #f2f4f7;
+                padding-top: var(--rmd-navbar-offset);
+                padding-bottom: calc(var(--rmd-bottomnav-h) + env(safe-area-inset-bottom, 0px));
+            }
+
+            /* ---------- Topbar (menempel atas, radius bawah saja) ---------- */
+            .navbar {
+                top: 0;
+                left: 0;
+                right: 0;
+                width: 100%;
+                min-height: 56px;
+                padding: calc(6px + env(safe-area-inset-top, 0px)) 14px 6px;
+                border-radius: 0 0 18px 18px;
+                box-shadow: 0 4px 16px rgba(16, 24, 40, 0.16);
+                overflow: visible;
+            }
+
+            .navbar .container-fluid {
+                padding: 0;
+                gap: 8px;
+                justify-content: flex-start;
+                overflow: visible;
+            }
+
+            /* Tombol kembali ke menu sebelumnya */
+            .navbar .rmd-nav-back {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                width: 34px;
+                height: 34px;
+                flex: 0 0 34px;
+                padding: 0;
+                margin: 0 2px 0 0;
+                border: 0;
+                border-radius: 10px;
+                background: rgba(255, 255, 255, 0.18);
+                color: #ffffff;
+                font-size: 14px;
+                line-height: 1;
+                cursor: pointer;
+                -webkit-tap-highlight-color: transparent;
+            }
+
+            .navbar .rmd-nav-back:active {
+                background: rgba(255, 255, 255, 0.32);
+            }
+
+            /* Dropdown user: keluar dari topbar & di atas konten */
+            .navbar .user-dropdown-menu {
+                position: absolute;
+                top: calc(100% + 10px);
+                right: 0;
+                left: auto;
+                min-width: 190px;
+                max-width: calc(100vw - 28px);
+                border-radius: 12px;
+                box-shadow: 0 12px 28px rgba(16, 24, 40, 0.22);
+                z-index: 2200;
+                overflow: hidden;
+            }
+
+            .navbar .user-dropdown-menu.show {
+                display: block;
+            }
+
+            .navbar .user-dropdown-item {
+                padding: 11px 14px;
+                font-size: 13px;
+            }
+
+            .navbar .sidebar-toggle,
+            .sidebar-toggle,
+            .sidebar-toggle-btn {
+                display: none !important;
+            }
+
+            .navbar-brand {
+                flex: 1 1 auto;
+                min-width: 0;
+                gap: 8px;
+            }
+
+            .navbar-brand img {
+                height: 32px;
+                margin-right: 0;
+                flex: 0 0 auto;
+            }
+
+            .navbar-brand-content {
+                min-width: 0;
+            }
+
+            .navbar-brand-app-name {
+                font-size: 15px;
+                gap: 6px;
+                white-space: nowrap;
+            }
+
+            .navbar-brand-school-name {
+                font-size: 11px;
+                margin-top: 0;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+
+            .navbar-brand-academic-info,
+            .datetime-info,
+            .user-info {
+                display: none !important;
+            }
+
+            .navbar .ms-auto {
+                gap: 0 !important;
+            }
+
+            .user-avatar-wrapper,
+            .user-avatar {
+                width: 34px !important;
+                height: 34px !important;
+                flex: 0 0 34px !important;
+            }
+
+            /* Sidebar desktop dimatikan, diganti menu grid */
+            .sidebar {
+                display: none !important;
+            }
+
+            /* ---------- Konten seperti app ---------- */
+            .container-fluid {
+                padding-left: 12px;
+                padding-right: 12px;
+            }
+
+            .row {
+                margin-left: -6px !important;
+                margin-right: -6px !important;
+            }
+
+            .row > * {
+                padding-left: 6px !important;
+                padding-right: 6px !important;
+            }
+
+            .content-wrapper {
+                flex: 0 0 100%;
+                width: 100%;
+                max-width: 100%;
+                min-width: 0;
+                margin-left: 0 !important;
+                /* Sisakan ruang agar konten terakhir tidak tertutup bottom nav */
+                padding: 12px 0 calc(var(--rmd-bottomnav-h) + 34px);
+            }
+
+            .card {
+                border: 0;
+                border-radius: 16px;
+                box-shadow: 0 1px 3px rgba(16, 24, 40, 0.08);
+                margin-bottom: 12px;
+                overflow: hidden;
+            }
+
+            .card-header {
+                background: #eef5e6 !important;
+                color: #1a3009 !important;
+                border: 0;
+                border-bottom: 1px solid #d9e6cb;
+                padding: 14px 16px 10px;
+                flex-direction: column;
+                align-items: stretch !important;
+                gap: 10px;
+            }
+
+            .card-header h5,
+            .card-header h6 {
+                font-size: 16px;
+                font-weight: 700;
+                margin: 0;
+                color: #1a3009;
+            }
+
+            .card-header > div:not(.rmd-card-actions) {
+                width: 100%;
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+                gap: 8px;
+            }
+
+            .card-header .btn {
+                min-width: 0;
+                margin: 0 !important;
+                border-radius: 10px;
+                font-size: 12px;
+                padding: 9px 10px;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+
+            .card-header .rmd-card-actions {
+                display: grid !important;
+                grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+                gap: 8px !important;
+                flex-wrap: nowrap !important;
+            }
+
+            .card-header .rmd-card-actions .btn {
+                width: 100% !important;
+                min-width: 0 !important;
+                flex: 0 0 auto !important;
+                margin: 0 !important;
+            }
+
+            .card-header .rmd-card-actions .btn:last-child:nth-child(odd) {
+                grid-column: 1 / -1;
+            }
+
+            .card-body {
+                padding: 14px;
+            }
+
+            footer.footer {
+                display: none !important;
+            }
+
+            .alert {
+                border: 0;
+                border-radius: 12px;
+            }
+
+            .form-control,
+            .form-select {
+                border-radius: 10px;
+                padding: 10px 12px;
+                font-size: 14px;
+            }
+
+            /* Toolbar tombol di body: 2 per baris */
+            .card-body > .d-flex.flex-wrap > .btn,
+            .card-body > .d-flex.flex-wrap > .btn-group {
+                flex: 1 1 calc(50% - 6px);
+                min-width: 0;
+                margin: 0 !important;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+
+            .card-body > .d-flex.flex-wrap {
+                gap: 8px !important;
+            }
+
+            .btn {
+                border-radius: 10px;
+            }
+
+            .badge {
+                border-radius: 8px;
+                padding: 5px 9px;
+            }
+
+            /* ---------- Tabel jadi kartu ---------- */
+            .table-responsive {
+                overflow: visible;
+                border: 0;
+            }
+
+            .table-responsive table,
+            table.table {
+                min-width: 0 !important;
+                width: 100%;
+                display: block;
+                border: 0 !important;
+                background: transparent;
+            }
+
+            table.table > thead {
+                display: none !important;
+            }
+
+            table.table > tbody {
+                display: block;
+            }
+
+            table.table > tbody > tr {
+                display: block;
+                background: #ffffff;
+                border: 1px solid #eef1f4;
+                border-radius: 14px;
+                box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+                padding: 4px 0;
+                margin-bottom: 10px;
+            }
+
+            table.table > tbody > tr > td {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 12px;
+                width: 100%;
+                box-sizing: border-box;
+                border: 0 !important;
+                padding: 8px 14px !important;
+                font-size: 13px;
+                line-height: 1.4;
+                white-space: normal !important;
+                text-align: right;
+                word-break: break-word;
+            }
+
+            table.table > tbody > tr > td::before {
+                content: attr(data-label);
+                flex: 0 0 38%;
+                text-align: left;
+                font-weight: 600;
+                font-size: 12px;
+                color: #667085;
+                text-transform: none;
+            }
+
+            table.table > tbody > tr > td:not([data-label])::before,
+            table.table > tbody > tr > td[data-label=""]::before,
+            table.table > tbody > tr > td[colspan]::before {
+                display: none;
+            }
+
+            table.table > tbody > tr > td[colspan] {
+                justify-content: center;
+                text-align: center;
+                padding: 18px 14px !important;
+                color: #667085;
+            }
+
+            /* Sel kosong (mis. baris grup) tidak perlu tampil di kartu */
+            table.table > tbody > tr > td:empty {
+                display: none !important;
+            }
+
+            /* ---------- Modal input nilai: satu baris per siswa ---------- */
+            #modalTambahNilai table.table > tbody > tr {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 10px;
+                padding: 6px 12px;
+                margin-bottom: 8px;
+            }
+
+            #modalTambahNilai table.table > tbody > tr > td {
+                width: auto;
+                padding: 4px 0 !important;
+                text-align: left;
+                justify-content: flex-start;
+            }
+
+            #modalTambahNilai table.table > tbody > tr > td[data-label="No"],
+            #modalTambahNilai table.table > tbody > tr > td[data-label="NISN"],
+            #modalTambahNilai table.table > tbody > tr > td[data-label="L/P"] {
+                display: none !important;
+            }
+
+            #modalTambahNilai table.table > tbody > tr > td[data-label="Nama Siswa"] {
+                flex: 1 1 auto;
+                min-width: 0;
+                font-weight: 600;
+                font-size: 13px;
+                line-height: 1.3;
+                word-break: break-word;
+            }
+
+            #modalTambahNilai table.table > tbody > tr > td[data-label="Nama Siswa"]::before {
+                display: none;
+            }
+
+            #modalTambahNilai table.table > tbody > tr > td[data-label="Nilai"] {
+                flex: 0 0 auto;
+            }
+
+            #modalTambahNilai table.table > tbody > tr > td[data-label="Nilai"]::before {
+                display: none;
+            }
+
+            #modalTambahNilai table.table > tbody > tr > td input {
+                width: 84px !important;
+                max-width: 84px !important;
+                text-align: center;
+                font-size: 15px !important;
+                padding: 8px 6px;
+            }
+
+            /* Modal sebagai bottom sheet */
+            .modal {
+                z-index: 2100;
+            }
+
+            .modal-backdrop {
+                z-index: 2050;
+            }
+
+            .modal-dialog {
+                margin: 0;
+                max-width: 100%;
+                width: 100%;
+                min-height: 100%;
+                height: 100%;
+                display: flex;
+                align-items: flex-end;
+            }
+
+            .modal.fade .modal-dialog {
+                transform: translateY(30px);
+            }
+
+            .modal.show .modal-dialog {
+                transform: none;
+            }
+
+            .modal-content {
+                border: 0;
+                border-radius: 18px 18px 0 0;
+                max-height: 92vh;
+                display: flex;
+                flex-direction: column;
+                overflow: hidden;
+                width: 100%;
+            }
+
+            .modal-content > form {
+                display: flex;
+                flex-direction: column;
+                min-height: 0;
+                overflow: hidden;
+            }
+
+            .modal-header {
+                border-bottom: 1px solid #eef1f4;
+                flex: 0 0 auto;
+            }
+
+            .modal-body {
+                flex: 1 1 auto;
+                min-height: 0;
+                overflow-y: auto;
+                overflow-x: hidden;
+                -webkit-overflow-scrolling: touch;
+                overscroll-behavior: contain;
+                padding-bottom: 16px;
+            }
+
+            .modal-footer {
+                flex: 0 0 auto;
+                border-top: 1px solid #eef1f4;
+                padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+                background: #ffffff;
+                gap: 8px;
+            }
+
+            .modal-footer > .btn {
+                flex: 1 1 0;
+                margin: 0 !important;
+            }
+
+            .modal-body .row {
+                margin-left: -6px;
+                margin-right: -6px;
+            }
+
+            .modal-body .row > * {
+                padding-left: 6px;
+                padding-right: 6px;
+            }
+
+            .modal-body .form-control,
+            .modal-body .form-select {
+                font-size: 16px !important;
+                border-radius: 10px;
+                padding: 10px 12px;
+            }
+
+            .modal-body .rmd-pass .rmd-pass-input {
+                padding-right: 46px !important;
+            }
+
+            .card-body .rmd-pass .rmd-pass-input {
+                padding-right: 46px !important;
+            }
+
+            .modal-body .form-label {
+                font-size: 13px;
+                font-weight: 600;
+                margin-bottom: 4px;
+            }
+
+            .modal-body small,
+            .modal-body .form-text {
+                font-size: 11.5px;
+                line-height: 1.35;
+            }
+
+            /* Bottom nav disembunyikan saat modal terbuka */
+            body.modal-open .rmd-bottomnav {
+                display: none !important;
+            }
+
+            /* Kolom aksi/angka tetap rapi */
+            table.table > tbody > tr > td .btn {
+                margin: 2px 0 2px 6px;
+            }
+
+            table.table > tbody > tr > td > .badge {
+                white-space: normal;
+                text-align: right;
+                max-width: 60%;
+                word-break: break-word;
+            }
+
+            table.table > tbody > tr > td input[type="number"],
+            table.table > tbody > tr > td input[type="text"],
+            table.table > tbody > tr > td select {
+                max-width: 120px;
+                text-align: right;
+            }
+
+            /* DataTables: kontrol seperti app */
+            .dataTables_wrapper .row {
+                margin-left: 0 !important;
+                margin-right: 0 !important;
+            }
+
+            .dataTables_wrapper .row > * {
+                padding-left: 0 !important;
+                padding-right: 0 !important;
+            }
+
+            .dataTables_wrapper .dataTables_length,
+            .dataTables_wrapper .dataTables_filter,
+            .dataTables_wrapper .dataTables_info {
+                text-align: left;
+                margin-bottom: 10px;
+                font-size: 12px;
+                color: #475467;
+            }
+
+            .dataTables_wrapper .dataTables_length label,
+            .dataTables_wrapper .dataTables_filter label {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                width: 100%;
+                margin: 0;
+            }
+
+            .dataTables_wrapper .dataTables_filter input {
+                flex: 1 1 auto;
+                width: auto;
+                min-width: 0;
+                margin-left: 0;
+                border-radius: 10px;
+                background: #fff;
+            }
+
+            .dataTables_wrapper .dataTables_length select {
+                width: auto;
+                min-width: 64px;
+                border-radius: 10px;
+            }
+
+            .dataTables_wrapper .dataTables_paginate {
+                text-align: center;
+                margin-top: 6px;
+            }
+
+            .dataTables_wrapper .dataTables_paginate .pagination {
+                flex-wrap: wrap;
+                justify-content: center;
+                margin-bottom: 0;
+                gap: 4px;
+            }
+
+            .dataTables_wrapper .dataTables_paginate .page-link {
+                border-radius: 8px;
+            }
+
+            /* ---------- Bottom navigation ---------- */
+            .rmd-bottomnav {
+                position: fixed;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                z-index: 1900;
+                display: flex;
+                align-items: stretch;
+                justify-content: space-around;
+                background: #ffffff;
+                border-top: 1px solid #eef1f4;
+                box-shadow: 0 -2px 12px rgba(16, 24, 40, 0.08);
+                padding-bottom: env(safe-area-inset-bottom, 0px);
+                height: calc(var(--rmd-bottomnav-h) + env(safe-area-inset-bottom, 0px));
+            }
+
+            .rmd-bottomnav a,
+            .rmd-bottomnav button {
+                flex: 1 1 0;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                gap: 3px;
+                border: 0;
+                background: transparent;
+                color: #667085;
+                font-size: 10px;
+                font-weight: 600;
+                text-decoration: none;
+                padding: 6px 2px;
+                -webkit-tap-highlight-color: transparent;
+            }
+
+            .rmd-bottomnav i {
+                font-size: 18px;
+                line-height: 1;
+            }
+
+            .rmd-bottomnav a.active,
+            .rmd-bottomnav button.active {
+                color: var(--hijau-kemenag);
+            }
+
+            .rmd-bottomnav a.active i,
+            .rmd-bottomnav button.active i {
+                color: var(--hijau-kemenag);
+            }
+
+            .rmd-app-only {
+                display: initial;
+            }
+
+            /* ---------- Dashboard: kartu statistik ---------- */
+            .rmd-stats {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 10px;
+                margin-bottom: 14px;
+            }
+
+            .rmd-stat {
+                display: flex;
+                align-items: flex-start;
+                flex-direction: column;
+                gap: 10px;
+                padding: 12px;
+                border-radius: 14px;
+                color: #fff;
+                box-shadow: 0 3px 10px rgba(16, 24, 40, 0.12);
+                min-width: 0;
+            }
+
+            .rmd-stat--primary {
+                background: linear-gradient(135deg, #1d4ed8 0%, #3b82f6 100%);
+            }
+
+            .rmd-stat--success {
+                background: linear-gradient(135deg, var(--hijau-kemenag) 0%, var(--hijau-kemenag-light) 100%);
+            }
+
+            .rmd-stat--info {
+                background: linear-gradient(135deg, #0369a1 0%, #0ea5e9 100%);
+            }
+
+            .rmd-stat--warning {
+                background: linear-gradient(135deg, #b45309 0%, #f59e0b 100%);
+            }
+
+            .rmd-stat-ico {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                width: 34px;
+                height: 34px;
+                flex: 0 0 34px;
+                border-radius: 10px;
+                background: rgba(255, 255, 255, 0.2);
+                font-size: 15px;
+            }
+
+            .rmd-stat-body {
+                display: flex;
+                flex-direction: column;
+                min-width: 0;
+            }
+
+            .rmd-stat-label {
+                font-size: 11px;
+                font-weight: 600;
+                opacity: 0.92;
+                line-height: 1.2;
+            }
+
+            .rmd-stat-value {
+                font-size: 22px;
+                font-weight: 700;
+                line-height: 1.15;
+            }
+
+            /* ---------- Info RMD ala app ---------- */
+            .rmd-info-card,
+            .rmd-progress-card {
+                border-radius: 16px;
+                border: 0;
+                overflow: hidden;
+            }
+
+            .rmd-info-head,
+            .rmd-progress-head {
+                background: linear-gradient(135deg, #1f3a0f 0%, #2d5016 55%, #3f6b23 100%) !important;
+                color: #ffffff !important;
+                border: 0 !important;
+                padding: 14px 16px !important;
+                display: block !important;
+                text-align: left;
+            }
+
+            .rmd-info-head-main {
+                display: flex !important;
+                grid-template-columns: none !important;
+                align-items: center;
+                gap: 12px;
+                text-align: left;
+                width: 100%;
+            }
+
+            .rmd-info-ico {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                width: 38px;
+                height: 38px;
+                flex: 0 0 38px;
+                border-radius: 12px;
+                background: rgba(255, 255, 255, 0.18);
+                color: #fff;
+                font-size: 16px;
+            }
+
+            .rmd-info-head h5,
+            .rmd-info-head h6,
+            .rmd-progress-head h5,
+            .rmd-progress-head h6,
+            .rmd-info-title {
+                color: #ffffff !important;
+                margin: 0;
+                font-size: 15px;
+                font-weight: 700;
+                line-height: 1.2;
+            }
+
+            .rmd-info-sub {
+                display: block;
+                font-size: 11px;
+                font-weight: 500;
+                color: rgba(255, 255, 255, 0.88) !important;
+                margin-top: 2px;
+            }
+
+            .rmd-info-head i,
+            .rmd-progress-head i {
+                color: inherit;
+            }
+
+            .rmd-info-body {
+                padding: 16px !important;
+            }
+
+            .rmd-info-grid {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 8px;
+                margin-bottom: 12px;
+            }
+
+            .rmd-info-item {
+                display: flex;
+                flex-direction: column;
+                gap: 3px;
+                background: #f6faf1;
+                border: 1px solid #e6efe0;
+                border-radius: 10px;
+                padding: 9px 11px;
+                min-width: 0;
+            }
+
+            .rmd-info-item-label {
+                font-size: 10.5px;
+                font-weight: 600;
+                text-transform: uppercase;
+                letter-spacing: 0.03em;
+                color: #7a8a6b;
+            }
+
+            .rmd-info-item-value {
+                font-size: 12.5px;
+                font-weight: 700;
+                color: #1a3009;
+                line-height: 1.3;
+                overflow-wrap: anywhere;
+                display: flex;
+                align-items: center;
+                gap: 5px;
+            }
+
+            .rmd-info-dot {
+                display: inline-block;
+                width: 7px;
+                height: 7px;
+                border-radius: 50%;
+                background: #22c55e;
+                box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.18);
+                flex: 0 0 7px;
+            }
+
+            .rmd-info-note {
+                display: flex;
+                gap: 10px;
+                padding: 12px;
+                border-radius: 12px;
+                background: #f9fcf6;
+                border-left: 3px solid var(--hijau-kemenag-light);
+                color: #475467;
+                font-size: 13px;
+                line-height: 1.6;
+            }
+
+            .rmd-info-note > i {
+                color: var(--hijau-kemenag-light);
+                opacity: 0.5;
+                font-size: 13px;
+                margin-top: 2px;
+                flex: 0 0 auto;
+            }
+
+            .rmd-info-note .info-aplikasi {
+                margin: 0;
+            }
+
+            .rmd-info-note .info-aplikasi p {
+                margin-bottom: 8px;
+            }
+
+            .rmd-info-note .info-aplikasi p:last-child {
+                margin-bottom: 0;
+            }
+
+            .rmd-info-body .info-aplikasi {
+                font-size: 13.5px;
+                line-height: 1.6;
+                color: #344054;
+            }
+
+            /* ---------- Tile progres nilai: spasi grid mobile ---------- */
+            .rmd-progress-grid {
+                margin-left: -6px !important;
+                margin-right: -6px !important;
+            }
+
+            .rmd-progress-grid > * {
+                padding-left: 6px !important;
+                padding-right: 6px !important;
+                margin-bottom: 12px;
+            }
+
+            /* Aktivitas pengguna disembunyikan di mobile */
+            .rmd-aktivitas-card {
+                display: none !important;
+            }
+
+            /* ---------- Menu grid di dashboard ---------- */
+            .rmd-dash-menu-card {
+                display: flex !important;
+            }
+
+            .rmd-dash-menu-card > .card-body {
+                padding: 12px !important;
+            }
+
+            .rmd-dash-menu {
+                display: grid;
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+                gap: 8px;
+            }
+
+            .rmd-dash-menu .rmd-menu-tile {
+                min-height: 84px;
+                padding: 10px 6px;
+                gap: 6px;
+                border: 1px solid #eef1f4;
+                box-shadow: none;
+            }
+            .rmd-dash-menu .rmd-menu-ico {
+                width: 34px;
+                height: 34px;
+                border-radius: 10px;
+                font-size: 14px;
+            }
+
+            .rmd-dash-menu .rmd-menu-label {
+                font-size: 10px;
+                line-height: 1.15;
+            }
+        }
+
+        @media (max-width: 430px) {
+            .rmd-dash-menu {
+                grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+            }
+        }
     </style>
 </head>
 <body>
     <nav class="navbar navbar-expand-lg navbar-dark sticky-top">
         <div class="container-fluid">
-            <button class="navbar-toggler d-lg-none sidebar-toggle" type="button" aria-label="Toggle sidebar">
-                <span class="navbar-toggler-icon"></span>
+            <?php /* Chevron hanya di halaman, bukan dashboard */ ?>
+            <?php if (empty($rmd_sidebar['dashboard'])): ?>
+            <button type="button" class="rmd-nav-back" onclick="rmdGoBack()" aria-label="Kembali ke menu sebelumnya" title="Kembali">
+                <i class="fas fa-chevron-left"></i>
             </button>
+            <?php endif; ?>
             <a class="navbar-brand" href="<?php echo $basePath; ?>index.php">
                 <img src="<?php echo $basePath; ?>uploads/<?php echo htmlspecialchars($profil['logo'] ?? 'logo.png'); ?>" alt="Logo" onerror="this.onerror=null; this.style.display='none';">
                 <div class="navbar-brand-content">
@@ -1756,6 +3160,9 @@ $full_title = $page_title_value . ' - ' . APP_NAME;
                                 <i class="fas fa-sync-alt"></i> Update Sistem
                             </a>
                         <?php endif; ?>
+                        <a href="<?php echo $basePath; ?>profil.php" class="user-dropdown-item">
+                            <i class="fas fa-user-circle"></i> Profil Saya
+                        </a>
                         <a href="#" class="user-dropdown-item logout" onclick="logout(); return false;">
                             <i class="fas fa-sign-out-alt"></i> Logout
                         </a>
@@ -1764,6 +3171,248 @@ $full_title = $page_title_value . ' - ' . APP_NAME;
             </div>
         </div>
     </nav>
+
+    <?php
+    /* ============================================================
+       Mobile app navigation: menu grid + bottom navigation
+       ============================================================ */
+    $rmd_mobile_items = [];
+    $rmd_mobile_quick = [];
+
+    $rmd_add_item = function (string $label, string $icon, string $href, bool $active = false) use (&$rmd_mobile_items) {
+        $rmd_mobile_items[] = [
+            'label' => $label,
+            'icon' => $icon,
+            'href' => $href,
+            'active' => $active,
+        ];
+    };
+
+    /* Render grid menu (dipakai di dashboard) */
+    $rmd_render_menu = function (array $items) {
+        echo '<div class="rmd-dash-menu">';
+        foreach ($items as $item) {
+            $active = !empty($item['active']) ? ' active' : '';
+            echo '<a class="rmd-menu-tile' . $active . '" href="' . htmlspecialchars($item['href']) . '">';
+            echo '<span class="rmd-menu-ico"><i class="fas ' . htmlspecialchars($item['icon']) . '"></i></span>';
+            echo '<span class="rmd-menu-label">' . htmlspecialchars($item['label']) . '</span>';
+            echo '</a>';
+        }
+        echo '<a class="rmd-menu-tile" href="#" onclick="logout(); return false;">';
+        echo '<span class="rmd-menu-ico"><i class="fas fa-sign-out-alt"></i></span>';
+        echo '<span class="rmd-menu-label">Logout</span>';
+        echo '</a>';
+        echo '</div>';
+    };
+
+    if ($user && $user['role'] == 'proktor') {
+        $rmd_add_item('Dashboard', 'fa-home', $basePath . 'index.php', $rmd_sidebar['dashboard']);
+        $rmd_add_item('Profil Madrasah', 'fa-school', $basePath . 'lembaga/profil.php', rmd_script_has($rmd_script, '/lembaga/profil.php'));
+        $rmd_add_item('Kategori Materi', 'fa-tags', $basePath . 'lembaga/kategori_materi.php', rmd_script_has($rmd_script, '/lembaga/kategori_materi.php'));
+        $rmd_add_item('Materi Mulok', 'fa-book', $basePath . 'lembaga/materi.php', rmd_script_has($rmd_script, '/lembaga/materi.php'));
+        $rmd_add_item('Kelas', 'fa-chalkboard', $basePath . 'lembaga/kelas.php', rmd_script_has($rmd_script, '/lembaga/kelas.php'));
+        $rmd_add_item('Data Guru', 'fa-chalkboard-teacher', $basePath . 'guru/data.php', rmd_script_has($rmd_script, '/guru/data.php'));
+        $rmd_add_item('Mengampu', 'fa-book-reader', $basePath . 'guru/mengampu.php', rmd_script_has($rmd_script, '/guru/mengampu.php'));
+        $rmd_add_item('Data Siswa', 'fa-user-graduate', $basePath . 'siswa/index.php', rmd_script_has($rmd_script, '/siswa/index.php'));
+        $rmd_add_item('Pindah Kelas', 'fa-exchange-alt', $basePath . 'siswa/pindah-kelas.php', rmd_script_has($rmd_script, '/siswa/pindah-kelas.php'));
+        $rmd_add_item('Naik Kelas', 'fa-arrow-up', $basePath . 'siswa/naik-kelas.php', rmd_script_has($rmd_script, '/siswa/naik-kelas.php'));
+        $rmd_add_item('Data Alumni', 'fa-graduation-cap', $basePath . 'siswa/alumni.php', rmd_script_has($rmd_script, '/siswa/alumni.php'));
+        $rmd_add_item('Pengaturan Cetak', 'fa-print', $basePath . 'rapor/pengaturan-cetak.php', rmd_script_has($rmd_script, '/rapor/pengaturan-cetak.php'));
+        $rmd_add_item('Status Nilai', 'fa-clipboard-check', $basePath . 'rapor/status-nilai.php', rmd_script_has($rmd_script, '/rapor/status-nilai.php'));
+        $rmd_add_item('Cetak Rapor', 'fa-file-pdf', $basePath . 'rapor/cetak.php', rmd_script_has($rmd_script, '/rapor/cetak.php'));
+        $rmd_add_item('Pengguna', 'fa-users', $basePath . 'pengguna/index.php', rmd_script_has($rmd_script, '/pengguna/'));
+        $rmd_add_item('Pengaturan', 'fa-cog', $basePath . 'pengaturan/index.php', rmd_script_has($rmd_script, '/pengaturan/'));
+        $rmd_add_item('Backup', 'fa-database', $basePath . 'backup/index.php', rmd_script_has($rmd_script, '/backup/'));
+
+        $rmd_mobile_quick = [
+            ['label' => 'Beranda', 'icon' => 'fa-home', 'href' => $basePath . 'index.php', 'active' => $rmd_sidebar['dashboard']],
+            ['label' => 'Guru', 'icon' => 'fa-chalkboard-teacher', 'href' => $basePath . 'guru/data.php', 'active' => rmd_script_has($rmd_script, '/guru/data.php') || rmd_script_has($rmd_script, '/guru/mengampu.php')],
+            ['label' => 'Siswa', 'icon' => 'fa-user-graduate', 'href' => $basePath . 'siswa/index.php', 'active' => rmd_script_has($rmd_script, '/siswa/')],
+            ['label' => 'Rapor', 'icon' => 'fa-file-alt', 'href' => $basePath . 'rapor/cetak.php', 'active' => rmd_script_has($rmd_script, '/rapor/')],
+        ];
+    } elseif ($user && $user['role'] == 'wali_kelas') {
+        $rmd_add_item('Dashboard', 'fa-home', $basePath . 'index.php', $rmd_sidebar['dashboard']);
+        if (!empty($materi_wali_kelas_by_kategori)) {
+            foreach ($materi_wali_kelas_by_kategori as $kategori => $rmd_kategori_materi) {
+                foreach ($rmd_kategori_materi as $materi) {
+                    $rmd_add_item(
+                        (string) $materi['nama_mulok'],
+                        'fa-book',
+                        $basePath . 'wali-kelas/materi.php?id=' . $materi['id'],
+                        (isset($_GET['id']) && (int) $_GET['id'] === (int) $materi['id'])
+                    );
+                }
+            }
+        } else {
+            $rmd_add_item('Materi Mulok', 'fa-book', $basePath . 'wali-kelas/materi.php', rmd_script_has($rmd_script, '/wali-kelas/materi'));
+        }
+        $rmd_add_item('Data Siswa', 'fa-user-graduate', $basePath . 'wali-kelas/siswa.php', rmd_script_has($rmd_script, '/wali-kelas/siswa'));
+        $rmd_add_item('Status Nilai', 'fa-clipboard-check', $basePath . 'wali-kelas/status-nilai.php', rmd_script_has($rmd_script, '/wali-kelas/status-nilai'));
+        $rmd_add_item('Rapor', 'fa-file-pdf', $basePath . 'wali-kelas/rapor.php', rmd_script_has($rmd_script, '/wali-kelas/rapor'));
+
+        $rmd_mobile_quick = [
+            ['label' => 'Beranda', 'icon' => 'fa-home', 'href' => $basePath . 'index.php', 'active' => $rmd_sidebar['dashboard']],
+            ['label' => 'Materi', 'icon' => 'fa-book', 'href' => $basePath . 'wali-kelas/materi.php', 'active' => rmd_script_has($rmd_script, '/wali-kelas/materi')],
+            ['label' => 'Siswa', 'icon' => 'fa-user-graduate', 'href' => $basePath . 'wali-kelas/siswa.php', 'active' => rmd_script_has($rmd_script, '/wali-kelas/siswa')],
+            ['label' => 'Rapor', 'icon' => 'fa-file-pdf', 'href' => $basePath . 'wali-kelas/rapor.php', 'active' => rmd_script_has($rmd_script, '/wali-kelas/rapor')],
+        ];
+    } elseif ($user && $user['role'] == 'guru') {
+        $rmd_add_item('Dashboard', 'fa-home', $basePath . 'index.php', $rmd_sidebar['dashboard']);
+        if (!empty($materi_guru_by_kategori)) {
+            foreach ($materi_guru_by_kategori as $kategori => $rmd_kategori_materi) {
+                foreach ($rmd_kategori_materi as $materi) {
+                    $rmd_add_item(
+                        (string) $materi['nama_mulok'],
+                        'fa-book',
+                        $basePath . 'guru/penilaian.php?materi_id=' . $materi['id'],
+                        (isset($_GET['materi_id']) && (int) $_GET['materi_id'] === (int) $materi['id'])
+                    );
+                }
+            }
+        } else {
+            $rmd_add_item('Materi Diampu', 'fa-book', $basePath . 'guru/materi-diampu.php', rmd_script_has($rmd_script, '/guru/materi-diampu'));
+        }
+
+        $rmd_quick_nilai = $basePath . 'guru/materi-diampu.php';
+        if (!empty($materi_guru)) {
+            $rmd_quick_nilai = $basePath . 'guru/penilaian.php?materi_id=' . $materi_guru[0]['id'];
+        }
+        $rmd_mobile_quick = [
+            ['label' => 'Beranda', 'icon' => 'fa-home', 'href' => $basePath . 'index.php', 'active' => $rmd_sidebar['dashboard']],
+            ['label' => 'Nilai', 'icon' => 'fa-clipboard-check', 'href' => $rmd_quick_nilai, 'active' => rmd_script_has($rmd_script, '/guru/penilaian') || rmd_script_has($rmd_script, '/guru/materi-diampu')],
+            ['label' => 'Materi', 'icon' => 'fa-book-open', 'href' => $basePath . 'guru/materi-diampu.php', 'active' => false],
+            ['label' => 'Profil', 'icon' => 'fa-user-circle', 'href' => $basePath . 'profil.php', 'active' => rmd_script_has($rmd_script, '/profil.php')],
+        ];
+    }
+    ?>
+
+    <nav class="rmd-bottomnav" aria-label="Navigasi bawah">
+        <?php foreach ($rmd_mobile_quick as $item): ?>
+            <a href="<?php echo htmlspecialchars($item['href']); ?>" class="<?php echo !empty($item['active']) ? 'active' : ''; ?>">
+                <i class="fas <?php echo htmlspecialchars($item['icon']); ?>"></i>
+                <span><?php echo htmlspecialchars($item['label']); ?></span>
+            </a>
+        <?php endforeach; ?>
+        <button type="button" onclick="logout();" aria-label="Keluar">
+            <i class="fas fa-sign-out-alt"></i>
+            <span>Keluar</span>
+        </button>
+    </nav>
+
+    <script>
+    (function () {
+        /* Tabel -> kartu: salin header kolom jadi label tiap sel */
+        function labelTables(root) {
+            (root || document).querySelectorAll('table.table').forEach(function (table) {
+                if (window.matchMedia('(min-width: 992px)').matches) return;
+                var headCells = table.querySelectorAll('thead th');
+                if (!headCells.length) return;
+                var labels = [];
+                headCells.forEach(function (th) {
+                    labels.push((th.textContent || '').replace(/\s+/g, ' ').trim());
+                });
+                table.querySelectorAll('tbody tr').forEach(function (tr) {
+                    var cells = tr.children;
+                    for (var i = 0; i < cells.length; i++) {
+                        if (cells[i].hasAttribute('colspan')) {
+                            cells[i].removeAttribute('data-label');
+                            continue;
+                        }
+                        if (labels[i]) cells[i].setAttribute('data-label', labels[i]);
+                    }
+                });
+            });
+        }
+
+        function boot() {
+            labelTables(document);            /* DataTables menggambar ulang isi tabel */
+            if (window.MutationObserver) {
+                var obs = new MutationObserver(function (mutations) {
+                    for (var i = 0; i < mutations.length; i++) {
+                        if (mutations[i].type === 'childList' && mutations[i].target.closest('tbody')) {
+                            labelTables(document);
+                            break;
+                        }
+                    }
+                });
+                document.querySelectorAll('table.table tbody').forEach(function (tb) {
+                    obs.observe(tb, { childList: true });
+                });
+            }
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', boot);
+        } else {
+            boot();
+        }
+        window.addEventListener('resize', function () { labelTables(document); });
+    })();
+    </script>
+
+    <script>
+    /* Tombol kembali ke halaman/menu sebelumnya */
+    function rmdGoBack() {
+        var home = <?php echo json_encode($basePath . 'index.php'); ?>;
+
+        try {
+            if (window.history.length > 1 && document.referrer) {
+                var ref = new URL(document.referrer, location.href);
+                if (ref.origin === location.origin && ref.href !== location.href) {
+                    window.history.back();
+                    return;
+                }
+            }
+        } catch (e) {
+            /* abaikan, pakai fallback */
+        }
+
+        /* Fallback ke dashboard; jangan reload jika sudah di dashboard */
+        var normalize = function (path) {
+            return path.replace(/index\.php$/, '').replace(/\/+$/, '/');
+        };
+
+        try {
+            var target = new URL(home, location.href);
+            if (normalize(target.pathname) === normalize(location.pathname)) {
+                return;
+            }
+            location.href = target.href;
+        } catch (e) {
+            location.href = home;
+        }
+    }
+    </script>
+
+    <script>
+    /* Toggle visibilitas password: tombol mata di dalam input */
+    function rmdTogglePass(btnOrId, maybeBtn) {
+        var btn = btnOrId;
+        var input = null;
+
+        if (typeof btnOrId === 'string') {
+            input = document.getElementById(btnOrId);
+            btn = maybeBtn;
+        } else {
+            var wrap = btnOrId.closest('.rmd-pass');
+            input = wrap ? wrap.querySelector('input') : null;
+        }
+
+        if (!input || !btn) return;
+
+        var icon = btn.querySelector('i');
+        var show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+
+        if (icon) {
+            icon.classList.toggle('fa-eye', !show);
+            icon.classList.toggle('fa-eye-slash', show);
+        }
+
+        btn.setAttribute('aria-label', show ? 'Sembunyikan password' : 'Tampilkan password');
+    }
+    </script>
+
     <script>
     /**
      * Fungsi untuk update aplikasi dari GitHub menggunakan AJAX
@@ -1957,11 +3606,11 @@ $full_title = $page_title_value . ' - ' . APP_NAME;
                             <i class="fas fa-home"></i> <span>Dashboard</span>
                         </a>
                         <?php if (!empty($materi_wali_kelas_by_kategori)): ?>
-                            <?php foreach ($materi_wali_kelas_by_kategori as $kategori => $materi_list): ?>
+                            <?php foreach ($materi_wali_kelas_by_kategori as $kategori => $rmd_kategori_materi): ?>
                                 <a class="nav-link fw-bold pe-none text-dark" href="javascript:void(0);" style="opacity: 0.85;">
                                     <i class="fas fa-folder text-warning"></i> <span><?php echo htmlspecialchars($kategori); ?></span>
                                 </a>
-                                <?php foreach ($materi_list as $materi): ?>
+                                <?php foreach ($rmd_kategori_materi as $materi): ?>
                                     <?php
                                     $rmd_is_active = ($rmd_wali_materi_id === (int) $materi['id']);
                                     $rmd_dikirim = !empty($materi['nilai_dikirim']);
@@ -2008,11 +3657,11 @@ $full_title = $page_title_value . ' - ' . APP_NAME;
                             <i class="fas fa-home"></i> <span>Dashboard</span>
                         </a>
                         <?php if (!empty($materi_guru_by_kategori)): ?>
-                            <?php foreach ($materi_guru_by_kategori as $kategori => $materi_list): ?>
+                            <?php foreach ($materi_guru_by_kategori as $kategori => $rmd_kategori_materi): ?>
                                 <a class="nav-link fw-bold pe-none text-dark" href="javascript:void(0);" style="opacity: 0.85;">
                                     <i class="fas fa-folder text-warning"></i> <span><?php echo htmlspecialchars($kategori); ?></span>
                                 </a>
-                                <?php foreach ($materi_list as $materi): ?>
+                                <?php foreach ($rmd_kategori_materi as $materi): ?>
                                     <?php
                                     $rmd_is_active = ($rmd_guru_materi_id === (int) $materi['id']);
                                     $rmd_dikirim = !empty($materi['nilai_dikirim']);
@@ -2040,6 +3689,9 @@ $full_title = $page_title_value . ' - ' . APP_NAME;
                             </a>
                         <?php endif; ?>
                     <?php endif; ?>
+                    <a class="nav-link<?php echo rmd_script_has($rmd_script, '/profil.php') ? ' active' : ''; ?>" href="<?php echo $basePath; ?>profil.php">
+                        <i class="fas fa-user-circle"></i> <span>Profil Saya</span>
+                    </a>
                     <a class="nav-link text-danger" href="#" onclick="logout(); return false;">
                         <i class="fas fa-sign-out-alt"></i> <span>Logout</span>
                     </a>
