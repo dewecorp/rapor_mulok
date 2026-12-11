@@ -1323,12 +1323,34 @@ $full_title = $page_title_value . ' - ' . APP_NAME;
                 flex-wrap: wrap;
                 gap: 5px;
             }
-            
+
+            /* Toolbar aksi di card header: tombol sama lebar & wrap rapi saat mobile */
+            .card-header > div:not(.rmd-card-actions) {
+                width: 100%;
+                display: flex;
+                flex-wrap: wrap;
+                gap: 6px;
+            }
+
+            .card-header > div:not(.rmd-card-actions) > .btn {
+                flex: 1 1 calc(50% - 3px);
+                min-width: 0;
+            }
+
+            /* Jika jumlah tombol ganjil, tombol terakhir melebar penuh */
+            .card-header > div:not(.rmd-card-actions) > .btn:last-child:nth-child(odd) {
+                flex: 1 1 100%;
+            }
+
             .card-header .btn {
-                flex: 1 1 auto;
-                min-width: calc(50% - 5px);
+                min-width: 0;
+                margin: 0 !important;
                 font-size: 11px;
                 padding: 6px 8px;
+                text-align: center;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
             }
 
             /* Tombol aksi penilaian: susun penuh ke bawah di layar sempit */
@@ -1479,13 +1501,95 @@ $full_title = $page_title_value . ' - ' . APP_NAME;
                 font-size: 12px;
             }
             
+            /* Tombol aksi umum: full width saat mobile agar tidak sempit/berdesakan */
+            .card-body > .mb-3.d-flex,
+            .card-body > .mt-3.d-flex {
+                flex-wrap: wrap;
+            }
+
+            .card-body > .mb-3.d-flex > .btn,
+            .card-body > .mt-3.d-flex > .btn,
+            .card-body > .mb-3.d-flex > div > .btn,
+            .card-body > .mt-3.d-flex > div > .btn {
+                flex: 1 1 auto;
+            }
+
+            /* Filter/kontrol dalam d-flex: turun ke bawah penuh */
+            .card-body .d-flex.align-items-end,
+            .card-body .d-flex.align-items-center.gap-2 {
+                flex-wrap: wrap;
+            }
+
+            .card-body .d-flex.align-items-end > *,
+            .card-body .d-flex.align-items-center.gap-2 > * {
+                flex: 1 1 100%;
+                min-width: 0;
+            }
+
+            .card-body .d-flex.align-items-end select,
+            .card-body .d-flex.align-items-end .form-control,
+            .card-body .d-flex.align-items-end .form-select {
+                max-width: 100% !important;
+                width: 100%;
+            }
+            
             /* Tabel dengan scroll horizontal di mobile */
             .table-responsive {
                 border: none;
             }
-            
+
             .table-responsive table {
                 min-width: 600px;
+            }
+
+            /* DataTables: kontrol atas/bawah rata kiri dan selebar kartu */
+            .dataTables_wrapper .row {
+                margin-left: 0;
+                margin-right: 0;
+            }
+
+            .dataTables_wrapper .row > * {
+                padding-left: 0;
+                padding-right: 0;
+            }
+
+            .dataTables_wrapper .dataTables_length,
+            .dataTables_wrapper .dataTables_filter,
+            .dataTables_wrapper .dataTables_info {
+                text-align: left;
+                margin-bottom: 8px;
+            }
+
+            .dataTables_wrapper .dataTables_length label,
+            .dataTables_wrapper .dataTables_filter label {
+                display: flex;
+                align-items: center;
+                gap: 6px;
+                width: 100%;
+                margin: 0;
+            }
+
+            .dataTables_wrapper .dataTables_filter input {
+                flex: 1 1 auto;
+                width: auto;
+                min-width: 0;
+                margin-left: 0;
+            }
+
+            .dataTables_wrapper .dataTables_length select {
+                width: auto;
+                min-width: 60px;
+            }
+
+            .dataTables_wrapper .dataTables_paginate {
+                text-align: center;
+                margin-top: 8px;
+            }
+
+            .dataTables_wrapper .dataTables_paginate .pagination {
+                flex-wrap: wrap;
+                justify-content: center;
+                margin-bottom: 0;
             }
             
             /* Form grid responsive */
